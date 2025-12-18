@@ -1,0 +1,252 @@
+.item-list {
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+
+.item-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.item-list th {
+  background: #e0edff;
+  color: #1e40af;
+  padding: 14px 15px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid #bfdbfe;
+}
+
+.item-list th:first-child {
+  border-radius: 10px 0 0 0;
+}
+
+.item-list th:last-child {
+  border-radius: 0 10px 0 0;
+}
+
+.item-list td {
+  padding: 12px 15px;
+  border-bottom: 1px solid #eee;
+  vertical-align: middle;
+}
+
+.item-list tbody tr:hover {
+  background: #f8f9ff;
+}
+
+.item-list tbody tr:last-child td:first-child {
+  border-radius: 0 0 0 10px;
+}
+
+.item-list tbody tr:last-child td:last-child {
+  border-radius: 0 0 10px 0;
+}
+
+.item-number {
+  color: #999;
+  font-weight: 600;
+}
+
+.item-name {
+  font-weight: 600;
+  color: #333;
+}
+
+.item-description {
+  color: #777;
+  font-size: 0.9rem;
+}
+
+.item-price,
+.item-total {
+  font-family: "Courier New", monospace;
+  font-weight: 600;
+}
+
+.item-total {
+  color: #667eea;
+}
+
+.qty-input {
+  width: 60px;
+  padding: 5px 8px;
+  border: 2px solid #e0e0e0;
+  border-radius: 5px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.qty-input:focus {
+  outline: none;
+  border-color: #667eea;
+}
+
+.remove-btn {
+  background: #ff6b6b;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.remove-btn:hover {
+  background: #ee5a5a;
+  transform: scale(1.1);
+}
+
+.item-list-empty {
+  text-align: center;
+  padding: 40px 20px;
+  background: #f8f9ff;
+  border-radius: 10px;
+  color: #777;
+}
+
+.item-list-empty p {
+  font-size: 1.1rem;
+}
+/* Update src/components/ItemList.css */
+
+.item-list {
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+
+.item-count {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
+.item-count span {
+  background: #667eea;
+  color: white;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.item-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.item-list th {
+  background: #667eea;
+  color: white;
+  padding: 12px 15px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.item-list th:first-child {
+  border-radius: 10px 0 0 0;
+}
+
+.item-list th:last-child {
+  border-radius: 0 10px 0 0;
+}
+
+.item-list td {
+  padding: 12px 15px;
+  border-bottom: 1px solid #eee;
+  vertical-align: middle;
+}
+
+.item-list tbody tr:hover {
+  background: #f8f9ff;
+}
+
+.item-list tbody tr:last-child td:first-child {
+  border-radius: 0 0 0 10px;
+}
+
+.item-list tbody tr:last-child td:last-child {
+  border-radius: 0 0 10px 0;
+}
+
+.item-number {
+  color: #999;
+  font-weight: 600;
+}
+
+.item-name {
+  font-weight: 600;
+  color: #333;
+}
+
+.item-description {
+  color: #777;
+  font-size: 0.9rem;
+}
+
+.item-price,
+.item-total {
+  font-family: "Courier New", monospace;
+  font-weight: 600;
+}
+
+.item-total {
+  color: #667eea;
+}
+
+.qty-input {
+  width: 60px;
+  padding: 5px 8px;
+  border: 2px solid #e0e0e0;
+  border-radius: 5px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.qty-input:focus {
+  outline: none;
+  border-color: #667eea;
+}
+
+.remove-btn {
+  background: #ff6b6b;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.remove-btn:hover {
+  background: #ee5a5a;
+  transform: scale(1.1);
+}
+
+/* Empty State */
+.item-list-empty {
+  text-align: center;
+  padding: 50px 20px;
+  background: linear-gradient(135deg, #f8f9ff 0%, #fff 100%);
+  border: 2px dashed #ddd;
+  border-radius: 15px;
+}
+
+.empty-icon {
+  font-size: 3.5rem;
+  margin-bottom: 15px;
+}
+
+.item-list-empty h3 {
+  color: #333;
+  margin: 0 0 8px 0;
+  font-size: 1.2rem;
+}
+
+.item-list-empty p {
+  color: #888;
+  margin: 0;
+  font-size: 0.95rem;
+}
