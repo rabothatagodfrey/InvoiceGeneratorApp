@@ -2,13 +2,12 @@ import cookieParser from "cookie-parser";
 import express from "express";
 import { HttpError } from "./httpError.js";
 import { authRoutes } from "./routes/auth.js";
+import { teamRoutes } from "./routes/team.js";
 import { loadUser } from "./sessions.js";
 
 export const createApp = (pool) => {
   const app = express();
   app.disable("x-powered-by");
-  // Trusts the local dev proxy to pass on the visitor address for rate limits.
-  app.set("trust proxy", "loopback");
   app.use(express.json());
   app.use(cookieParser());
 
@@ -19,6 +18,7 @@ export const createApp = (pool) => {
 
   app.use("/api", loadUser(pool));
   app.use("/api/auth", authRoutes(pool));
+  app.use("/api/team", teamRoutes(pool));
 
   app.use("/api", (req, res) => {
     res.status(404).json({ error: "Not found" });
