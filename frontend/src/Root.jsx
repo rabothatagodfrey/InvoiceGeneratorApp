@@ -1,24 +1,43 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import App from "./App";
 import AccountBar from "./components/AccountBar";
 import AuthLayout from "./components/Auth/AuthLayout";
 import ChoosePassword from "./components/Auth/ChoosePassword";
+import Loader from "./components/Loader/Loader";
 import TeamSettings from "./components/Team/TeamSettings";
 import { useAuth } from "./context/AuthContext";
 import { InvoiceProvider } from "./context/InvoiceContext";
 import Visitor from "./Visitor";
 
-const SignedIn = ({ user }) => {
+// Long enough for the loader to write out one invoice.
+const WELCOME_MS = 1400;
+
+// `isArriving` is true for someone who just signed in, not for a page refresh.
+const SignedIn = ({ user, isArriving }) => {
+  const [isWelcoming, setIsWelcoming] = useState(isArriving);
   const [isTeamOpen, setIsTeamOpen] = useState(false);
   const managesTeam = user.account.type === "company" && user.role === "admin";
 
+  useEffect(() => {
+    const timer = setTimeout(() => setIsWelcoming(false), WELCOME_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <InvoiceProvider>
-      <AccountBar onOpenTeam={managesTeam ? () => setIsTeamOpen(true) : null} />
-      {isTeamOpen && <TeamSettings onClose={() => setIsTeamOpen(false)} />}
-      {/* Hidden rather than removed, so an unfinished invoice is not lost. */}
-      <div hidden={isTeamOpen}>
-        <App />
+      {isArriving && (
+        <Loader label="Opening your invoices" isDone={!isWelcoming} />
+      )}
+      {/* Nothing under the loader can be clicked or reached by keyboard. */}
+      <div inert={isWelcoming}>
+        <AccountBar
+          onOpenTeam={managesTeam ? () => setIsTeamOpen(true) : null}
+        />
+        {isTeamOpen && <TeamSettings onClose={() => setIsTeamOpen(false)} />}
+        {/* Hidden rather than removed, so an unfinished invoice is not lost. */}
+        <div hidden={isTeamOpen}>
+          <App />
+        </div>
       </div>
     </InvoiceProvider>
   );
@@ -33,7 +52,13 @@ const Root = () => {
     if (user) window.history.replaceState(null, "", window.location.pathname);
   }, [user]);
 
-  if (isLoading) return null;
+  // Remembers that the landing page was shown, so signing in gets a welcome.
+  const sawLanding = useRef(false);
+  useEffect(() => {
+    if (!user && !isLoading) sawLanding.current = true;
+  }, [user, isLoading]);
+
+  if (isLoading) return <Loader label="Loading" isPatient />;
 
   if (loadError) {
     return (
@@ -51,7 +76,7 @@ const Root = () => {
   if (!user) return <Visitor />;
   if (user.mustChangePassword) return <ChoosePassword />;
 
-  return <SignedIn user={user} />;
+  return <SignedIn user={user} isArriving={sawLanding.current} />;
 };
 
 export default Root;

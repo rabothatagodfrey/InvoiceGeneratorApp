@@ -1,0 +1,85 @@
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  background: radial-gradient(circle at 65% 70%, #2f66f5, #143693 65%, #0f2a75);
+  color: white;
+  font-family: var(--brand-font);
+  font-size: 1.2rem;
+  font-weight: 600;
+  animation: loader-appear 0.25s ease-out backwards;
+  transition:
+    opacity 0.4s,
+    visibility 0.4s;
+}
+
+.loader.is-patient {
+  animation-delay: 0.5s;
+}
+
+.loader.is-done {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.loader p {
+  min-height: 1.5em;
+}
+
+.loader svg {
+  width: 130px;
+  filter: drop-shadow(0 24px 36px rgba(5, 18, 60, 0.45));
+  transform: rotate(-4deg);
+}
+
+/* The lines write themselves one after another, then the total */
+.loader-line {
+  fill: #c3d3fb;
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: loader-write 1.5s cubic-bezier(0.3, 0.7, 0.3, 1) infinite backwards;
+}
+
+.loader-line:nth-of-type(4) {
+  animation-delay: 0.15s;
+}
+
+.loader-line:nth-of-type(5) {
+  animation-delay: 0.3s;
+}
+
+.loader-line.is-total {
+  fill: var(--blue);
+  animation-delay: 0.45s;
+}
+
+.loader.is-done .loader-line {
+  animation: none;
+}
+
+@keyframes loader-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes loader-write {
+  from {
+    transform: scaleX(0);
+  }
+  35%,
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-line {
+    animation: none;
+  }
+}
