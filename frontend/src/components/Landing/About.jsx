@@ -9,7 +9,7 @@ const About = () => (
           <span>You do the work.</span> <span>We do the paperwork.</span>
         </h2>
         <p>
-          Invoice Generator is for people who are good at their trade and would
+          Lito For Business is for people who are good at their trade and would
           rather not spend the evening on admin. You fill in the job, and it
           gives you an invoice that looks professional and adds up.
         </p>

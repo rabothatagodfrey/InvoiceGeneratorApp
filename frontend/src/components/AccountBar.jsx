@@ -1,6 +1,7 @@
 import React from "react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import Brand from "./Brand/Brand";
 import "./AccountBar.css";
 
 const AccountBar = ({ onOpenTeam }) => {
@@ -12,7 +13,7 @@ const AccountBar = ({ onOpenTeam }) => {
 
   return (
     <div className="account-bar">
-      <strong className="account-brand">Invoice Generator</strong>
+      <Brand />
       <span className="account-name">
         {user.account.companyName && <b>{user.account.companyName}</b>}
         <span>{user.login}</span>

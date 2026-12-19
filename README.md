@@ -1,4 +1,4 @@
-# Invoice Generator
+# Lito For Business
 
 Two packages in one repository:
 

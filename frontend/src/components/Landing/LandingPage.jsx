@@ -116,7 +116,7 @@ const LandingPage = () => (
     </main>
 
     <footer className="landing-footer">
-      © {new Date().getFullYear()} Invoice Generator
+      © {new Date().getFullYear()} Lito For Business
     </footer>
   </div>
 );

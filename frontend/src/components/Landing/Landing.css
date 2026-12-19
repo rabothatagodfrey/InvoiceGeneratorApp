@@ -40,10 +40,7 @@
 }
 
 .landing-brand {
-  color: inherit;
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  display: flex;
   text-decoration: none;
 }
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import Brand from "../Brand/Brand";
 
 const SECTIONS = [
   { id: "try-it", label: "Try it" },
@@ -42,7 +43,7 @@ const LandingNav = () => {
     <header className="landing-header">
       <div className="landing-bar">
         <a className="landing-brand" href="#home">
-          Invoice Generator
+          <Brand />
         </a>
         <nav aria-label="Sections on this page">
           {SECTIONS.map(({ id, label }) => (
