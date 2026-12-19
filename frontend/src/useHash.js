@@ -13,3 +13,9 @@ export const useHash = () => {
 
   return hash;
 };
+
+// Removes it without moving the page, which setting it to "" would do.
+export const clearHash = () => {
+  window.history.replaceState(null, "", window.location.pathname);
+  window.dispatchEvent(new Event("hashchange"));
+};

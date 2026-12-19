@@ -1,0 +1,81 @@
+.preview {
+  position: relative;
+  max-width: 360px;
+  width: 100%;
+  justify-self: center;
+}
+
+.preview-sheet {
+  padding: 30px 26px 26px;
+  border-radius: 22px;
+  background: white;
+  box-shadow: 0 30px 60px rgba(5, 18, 60, 0.4);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  transform: rotate(-4deg);
+}
+
+.preview-sheet strong {
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.preview-sheet p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.preview-sheet .preview-total {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--blue);
+  color: white;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.preview-badge {
+  position: absolute;
+  top: -22px;
+  right: -14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 14px;
+  background: #e3ecff;
+  box-shadow: 0 12px 28px rgba(5, 18, 60, 0.3);
+  color: var(--blue-dark);
+  font-weight: 600;
+  transform: rotate(3deg);
+}
+
+.preview-badge svg {
+  width: 24px;
+}
+
+.preview-from {
+  margin-top: 12px;
+  padding-bottom: 4px;
+}
+
+.preview-from :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-from small {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .preview-badge {
+    right: -6px;
+  }
+}
