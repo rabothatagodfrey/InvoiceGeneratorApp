@@ -143,20 +143,6 @@ export const Potjie = (props) => (
   </Placed>
 );
 
-// 40 x 150.
-export const Pencil = (props) => (
-  <Placed {...props}>
-    <path d="M0 110 L20 150 L40 110 Z" fill="#ffe3bd" />
-    <path d="M13 136 L20 150 L27 136 Z" fill={INK} />
-    <rect y="24" width="40" height="88" fill="#9d85ff" />
-    <rect x="14" y="24" width="12" height="88" fill="#b7a3ff" />
-    <path
-      d="M0 26 V14 a14 14 0 0 1 14 -14 h12 a14 14 0 0 1 14 14 V26 Z"
-      fill="#ff7597"
-    />
-  </Placed>
-);
-
 // A wide-toothed comb. 90 x 110.
 export const Comb = (props) => (
   <Placed {...props}>
@@ -167,19 +153,3 @@ export const Comb = (props) => (
     <circle cx="45" cy="20" r="7" fill="#a86500" opacity="0.4" />
   </Placed>
 );
-
-export const Confetti = ({ pieces }) =>
-  pieces.map(([x, y, color, shape]) =>
-    shape === "dot" ? (
-      <circle key={`${x}-${y}`} cx={x} cy={y} r="8" fill={color} />
-    ) : (
-      <path
-        key={`${x}-${y}`}
-        d={`M${x} ${y} q9 -16 18 0 t18 0`}
-        fill="none"
-        stroke={color}
-        strokeWidth="6"
-        strokeLinecap="round"
-      />
-    ),
-  );

@@ -1,11 +1,20 @@
-import React from "react";
+import React, { useEffect } from "react";
 import AuthScreen from "./components/Auth/AuthScreen";
 import LandingPage from "./components/Landing/LandingPage";
 import { useHash } from "./useHash";
 
 // What people see before they sign in.
 const Visitor = () => {
-  switch (useHash()) {
+  const hash = useHash();
+
+  // Go to the section the address names, or to the top of a new page.
+  useEffect(() => {
+    const section = document.getElementById(hash.slice(1));
+    if (section) section.scrollIntoView();
+    else window.scrollTo({ top: 0, behavior: "instant" });
+  }, [hash]);
+
+  switch (hash) {
     case "#sign-in":
       return <AuthScreen key="sign-in" />;
     case "#sign-up":

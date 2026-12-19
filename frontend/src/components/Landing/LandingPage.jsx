@@ -3,66 +3,34 @@ import {
   Bakkie,
   Calculator,
   Comb,
-  Confetti,
   InvoiceSheet,
-  Pencil,
   Potjie,
   RandCoin,
 } from "../Illustrations/characters";
+import LandingNav from "./LandingNav";
 import SampleInvoice from "./SampleInvoice";
 import StatusDemo from "./StatusDemo";
 import "./Landing.css";
 
 const LeftScene = () => (
   <svg className="scene is-left" viewBox="0 0 360 500" aria-hidden="true">
-    <Confetti
-      pieces={[
-        [40, 70, "#ff7597", "dot"],
-        [190, 60, "#17b59a", "wave"],
-        [320, 250, "#b7a3ff", "dot"],
-        [20, 400, "#17b59a", "dot"],
-        [170, 470, "#ff7597", "wave"],
-      ]}
-    />
     <InvoiceSheet x={42} y={130} tilt={-9} motion="is-floating" />
-    <RandCoin x={248} y={92} scale={0.85} tilt={10} motion="is-floating-late" />
-    <Calculator
-      x={222}
-      y={320}
-      scale={0.85}
-      tilt={9}
-      motion="is-floating-late"
-    />
-    <Pencil x={110} y={372} scale={0.75} tilt={38} />
+    <RandCoin x={248} y={92} scale={0.85} tilt={10} />
+    <Calculator x={222} y={320} scale={0.85} tilt={9} />
   </svg>
 );
 
 const RightScene = () => (
   <svg className="scene is-right" viewBox="0 0 360 500" aria-hidden="true">
-    <Confetti
-      pieces={[
-        [70, 90, "#3f74ff", "dot"],
-        [130, 50, "#ffc043", "wave"],
-        [336, 170, "#17b59a", "dot"],
-        [60, 400, "#ff7597", "dot"],
-        [290, 480, "#3f74ff", "wave"],
-      ]}
-    />
-    <Comb x={228} y={36} scale={0.9} tilt={14} motion="is-floating" />
+    <Comb x={212} y={50} scale={0.9} tilt={14} />
     <Bakkie x={34} y={172} tilt={-4} motion="is-floating-late" />
-    <Potjie x={160} y={358} scale={0.8} tilt={5} motion="is-floating" />
-    <RandCoin x={76} y={418} scale={0.5} tilt={-12} motion="is-floating-late" />
+    <Potjie x={110} y={358} scale={0.8} tilt={5} />
   </svg>
 );
 
 const LandingPage = () => (
-  <div className="landing">
-    <header className="landing-header">
-      <span className="landing-brand">Invoice Generator</span>
-      <a className="pill" href="#sign-in">
-        Sign in
-      </a>
-    </header>
+  <div className="landing" id="home">
+    <LandingNav />
 
     <main>
       <section className="landing-hero">
@@ -77,15 +45,15 @@ const LandingPage = () => (
             <a className="pill is-main" href="#sign-up">
               Create an account
             </a>
-            <a className="pill" href="#sign-in">
-              Sign in
+            <a className="pill" href="#try-it">
+              Try a sample
             </a>
           </div>
         </div>
         <RightScene />
       </section>
 
-      <section className="landing-section">
+      <section className="landing-section" id="try-it">
         <h2>Go on, try one.</h2>
         <p className="landing-lead">
           Pick a business, change the numbers and mark it as paid.
@@ -95,7 +63,7 @@ const LandingPage = () => (
         </div>
       </section>
 
-      <section className="landing-section">
+      <section className="landing-section" id="features">
         <h2>Less admin after work.</h2>
         <div className="landing-tiles">
           <div className="tile is-yellow">
@@ -135,7 +103,7 @@ const LandingPage = () => (
         </div>
       </section>
 
-      <section className="landing-section">
+      <section className="landing-section" id="who-its-for">
         <h2>Who is it for?</h2>
         <div className="landing-accounts">
           <div className="account is-blue">

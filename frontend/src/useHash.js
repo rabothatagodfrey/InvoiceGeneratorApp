@@ -6,10 +6,7 @@ export const useHash = () => {
   const [hash, setHash] = useState(window.location.hash);
 
   useEffect(() => {
-    const update = () => {
-      setHash(window.location.hash);
-      window.scrollTo(0, 0);
-    };
+    const update = () => setHash(window.location.hash);
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
