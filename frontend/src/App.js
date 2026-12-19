@@ -218,7 +218,7 @@ function App() {
 
     if (
       type === "quote" &&
-      (saved?.status === "deposit" || saved?.status === "approved")
+      ["deposit", "balance", "approved", "paid"].includes(saved?.status)
     ) {
       modal.warning(
         "The customer already approved this quotation. Saving it again clears the approval, so they need to approve the new version.",

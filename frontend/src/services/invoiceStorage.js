@@ -72,13 +72,38 @@ export const calculateDaysUntilDue = (dueDate) => {
 };
 
 /**
- * Check and update overdue status for all invoices
+ * A quotation the customer agreed to is paid once its invoice is. Until then
+ * the remaining amount is pending, or it is only approved if there was no
+ * deposit.
+ */
+const followInvoice = (quote, documents) => {
+  if (!["approved", "balance", "paid"].includes(quote.status)) return quote;
+
+  const invoice = documents.find(
+    (doc) => doc.invoiceNumber === quote.createdInvoiceNumber
+  );
+  const isPaid = invoice?.status === "paid";
+  const unpaidStatus = quote.depositPaidAt ? "balance" : "approved";
+  const status = isPaid ? "paid" : unpaidStatus;
+  if (status === quote.status) return quote;
+  return { ...quote, status, paidAt: isPaid ? invoice.paidAt : null };
+};
+
+/**
+ * Check and update overdue status for all invoices, and the quotations that
+ * follow them
  */
 export const checkAndUpdateOverdueInvoices = () => {
   const invoices = getAllInvoices();
   let updated = false;
 
   const updatedInvoices = invoices.map((invoice) => {
+    if (getType(invoice) === "quote") {
+      const quote = followInvoice(invoice, invoices);
+      if (quote !== invoice) updated = true;
+      return quote;
+    }
+
     // Only check sent invoices (not draft, paid, or already overdue)
     if (invoice.status === "sent" && invoice.dueDate) {
       const daysOverdue = calculateDaysOverdue(invoice.dueDate);
@@ -236,8 +261,9 @@ export const STATUS_TRANSITIONS = {
 };
 
 /**
- * A sent quotation waits for approval. If it needs a deposit it then waits for
- * that too, and only then is it approved. Each step can be undone.
+ * A sent quotation waits for approval. Without a deposit it is then approved.
+ * With one it waits for the deposit, and then for the remaining amount. Each
+ * step can be undone. It becomes paid by itself, see followInvoice.
  */
 export const getAllowedTransitions = (document) => {
   const { status, deposit } = document;
@@ -246,7 +272,8 @@ export const getAllowedTransitions = (document) => {
   const transitions = {
     draft: ["waiting"],
     waiting: [deposit ? "deposit" : "approved", "declined", "draft"],
-    deposit: ["approved", "declined", "waiting"],
+    deposit: ["balance", "declined", "waiting"],
+    balance: ["deposit", "waiting"],
     approved: ["waiting"],
     declined: ["waiting"],
   };
@@ -256,11 +283,11 @@ export const getAllowedTransitions = (document) => {
 // The dates a quotation holds after it moves to a status.
 const getQuoteDates = (quote, status) => {
   const now = new Date().toISOString();
-  const isAgreed = status === "deposit" || status === "approved";
+  const isAgreed = ["deposit", "balance", "approved"].includes(status);
   return {
     sentAt: status === "draft" ? null : quote?.sentAt || now,
     approvedAt: isAgreed ? quote?.approvedAt || now : null,
-    depositPaidAt: status === "approved" && quote?.deposit ? now : null,
+    depositPaidAt: status === "balance" ? now : null,
     declinedAt: status === "declined" ? now : null,
   };
 };
@@ -379,7 +406,7 @@ export const updateInvoiceStatus = (invoiceNumber, newStatus) => {
  */
 export const createInvoiceFromQuote = (quoteNumber) => {
   const quote = getInvoiceById(quoteNumber);
-  if (quote?.status !== "approved") {
+  if (quote?.status !== "approved" && quote?.status !== "balance") {
     return { success: false, error: "The quotation is not approved yet" };
   }
 

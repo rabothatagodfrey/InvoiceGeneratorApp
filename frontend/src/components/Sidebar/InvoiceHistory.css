@@ -173,7 +173,7 @@
   background-color: #c9f0e3;
 }
 
-.history-status.is-deposit {
+.history-status:is(.is-deposit, .is-balance) {
   background-color: #ffe9b0;
 }
 

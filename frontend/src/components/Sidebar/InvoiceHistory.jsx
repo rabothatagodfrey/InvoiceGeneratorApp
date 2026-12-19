@@ -15,14 +15,20 @@ const STATUS_LABELS = {
     draft: "Draft",
     waiting: "Waiting for approval",
     deposit: "Pending deposit",
+    balance: "Pending remaining amount",
     approved: "Approved",
+    paid: "Paid",
     declined: "Declined",
   },
   invoice: { draft: "Draft", sent: "Sent", paid: "Paid", overdue: "Overdue" },
 };
 
 // Short enough to sit side by side
-const FILTER_LABELS = { waiting: "Waiting", deposit: "Deposit" };
+const FILTER_LABELS = {
+  waiting: "Waiting",
+  deposit: "Deposit",
+  balance: "Remaining",
+};
 
 const STATUS_MESSAGES = {
   draft: "moved back to draft",
@@ -31,6 +37,7 @@ const STATUS_MESSAGES = {
   overdue: "marked as overdue",
   waiting: "is waiting for approval",
   deposit: "approved, now waiting for the deposit",
+  balance: "deposit paid, now waiting for the remaining amount",
   approved: "approved",
   declined: "marked as declined",
 };
@@ -54,6 +61,18 @@ const DateNote = ({ invoice }) => {
     return <>Sent {formatDate(invoice.sentAt)}</>;
   if (invoice.status === "deposit")
     return <>Deposit of {formatCurrency(invoice.depositAmount)}</>;
+  if (invoice.status === "balance")
+    return (
+      <>
+        {formatCurrency(
+          getAmountDue({
+            total: invoice.total,
+            depositPaid: invoice.depositAmount,
+          }),
+        )}{" "}
+        left to pay
+      </>
+    );
   if (invoice.status === "approved")
     return <>Approved {formatDate(invoice.approvedAt)}</>;
   if (invoice.status === "declined")
@@ -92,15 +111,19 @@ const NextStep = ({ quote, onStatusChange, onLoadInvoice }) => {
     }
   };
 
+  const invoiceStep = createdInvoice
+    ? ["Open its invoice", () => onLoadInvoice(createdInvoice)]
+    : ["Create invoice", handleCreate];
+
   const steps = {
     waiting: [
       "Customer approved",
       () => onStatusChange(quote.deposit ? "deposit" : "approved"),
     ],
-    deposit: ["Deposit received", () => onStatusChange("approved")],
-    approved: createdInvoice
-      ? ["Open its invoice", () => onLoadInvoice(createdInvoice)]
-      : ["Create invoice", handleCreate],
+    deposit: ["Deposit received", () => onStatusChange("balance")],
+    balance: invoiceStep,
+    approved: invoiceStep,
+    paid: invoiceStep,
   };
   if (!steps[quote.status]) return null;
 
@@ -151,10 +174,10 @@ const InvoiceCard = ({ invoice, isOpen, onLoadInvoice }) => {
           type: "success",
         },
       );
-    } else if (status === "deposit" && newStatus === "approved") {
+    } else if (status === "deposit" && newStatus === "balance") {
       modal.confirm(
         `This records today as the day ${customer} paid the deposit of ${formatCurrency(invoice.depositAmount)}.`,
-        () => changeStatus("approved"),
+        () => changeStatus("balance"),
         { title: "Deposit received?", confirmText: "Yes, received" },
       );
     } else if (status === "paid") {
