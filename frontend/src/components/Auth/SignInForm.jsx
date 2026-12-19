@@ -6,7 +6,7 @@ import { useForm } from "./useForm";
 const SignInForm = () => {
   const { signIn } = useAuth();
   const form = useForm({ login: "", password: "" }, ({ login, password }) =>
-    signIn(login, password)
+    signIn(login, password),
   );
 
   return (

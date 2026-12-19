@@ -1,0 +1,45 @@
+/* Shared by the pages before sign-in. */
+:root {
+  --ink: #1b2333;
+  --muted: #586174;
+  --line: #dde2ec;
+  --blue: #2457e6;
+  --blue-dark: #1a43ba;
+  --tint-blue: #edf2ff;
+  --tint-yellow: #fff5dc;
+  --tint-pink: #ffeef3;
+  --tint-teal: #e4f8f3;
+  --brand-font: "Figtree Variable", "Segoe UI", sans-serif;
+}
+
+.pill {
+  display: inline-block;
+  padding: 13px 24px;
+  border: none;
+  border-radius: 999px;
+  background: var(--tint-blue);
+  color: var(--blue-dark);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.pill:hover {
+  background: #dce6ff;
+}
+
+.pill:active {
+  transform: scale(0.96);
+}
+
+.pill.is-main {
+  background: var(--blue);
+  color: white;
+}
+
+.pill.is-main:hover {
+  background: var(--blue-dark);
+}

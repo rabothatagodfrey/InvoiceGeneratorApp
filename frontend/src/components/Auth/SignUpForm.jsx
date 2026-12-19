@@ -20,7 +20,7 @@ const SignUpForm = ({ initialType }) => {
       password: "",
       confirmPassword: "",
     },
-    signUp
+    signUp,
   );
   const isCompany = form.values.accountType === "company";
 
