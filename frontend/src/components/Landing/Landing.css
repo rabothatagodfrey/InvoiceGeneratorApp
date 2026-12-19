@@ -26,7 +26,7 @@
   top: 0;
   z-index: 10;
   border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.95);
+  background: white;
 }
 
 .landing-bar {
@@ -475,8 +475,108 @@
   margin-top: auto;
 }
 
+/* About: the one dark panel, so the page ends on a strong note */
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 48px;
+  padding: 72px 64px;
+  border-radius: 36px;
+  overflow: hidden;
+  background: radial-gradient(circle at 85% 20%, #2f66f5, #143693 60%, #0f2a75);
+  color: white;
+}
+
+.about h2 {
+  text-align: left;
+}
+
+/* Each sentence keeps to its own line where it fits. */
+.about h2 span {
+  display: inline-block;
+}
+
+.about-story p {
+  max-width: 32em;
+  margin-top: 20px;
+  color: #dbe5ff;
+}
+
+.about-story .pill {
+  margin-top: 32px;
+  background: white;
+}
+
+.about-story .pill:hover {
+  background: var(--tint-blue);
+}
+
+.landing .about .pill:focus-visible {
+  outline-color: white;
+}
+
+.about-picture {
+  position: relative;
+  max-width: 360px;
+  width: 100%;
+  justify-self: center;
+}
+
+.about-sheet {
+  padding: 30px 26px 26px;
+  border-radius: 22px;
+  background: white;
+  box-shadow: 0 30px 60px rgba(5, 18, 60, 0.4);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  transform: rotate(-4deg);
+}
+
+.about-sheet strong {
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.about-sheet p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.about-sheet .about-total {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--blue);
+  color: white;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.about-badge {
+  position: absolute;
+  top: -22px;
+  right: -14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 14px;
+  background: #e3ecff;
+  box-shadow: 0 12px 28px rgba(5, 18, 60, 0.3);
+  color: var(--blue-dark);
+  font-weight: 600;
+  transform: rotate(3deg);
+}
+
+.about-badge svg {
+  width: 24px;
+}
+
 .landing-footer {
-  padding: 72px 24px 40px;
+  padding: 40px 24px;
   color: var(--muted);
   text-align: center;
 }
@@ -512,6 +612,12 @@
 
   .tile-demo {
     min-height: 0;
+  }
+
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 72px;
+    padding: 56px 40px 64px;
   }
 }
 
@@ -550,6 +656,22 @@
 
   .landing-section {
     padding-top: 56px;
+  }
+
+  .landing-header nav a {
+    padding: 8px;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .about {
+    margin: 0 -12px;
+    padding: 44px 24px 52px;
+    border-radius: 28px;
+  }
+
+  .about-badge {
+    right: -6px;
   }
 
   .landing-stage {

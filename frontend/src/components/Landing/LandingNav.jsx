@@ -4,26 +4,38 @@ const SECTIONS = [
   { id: "try-it", label: "Try it" },
   { id: "features", label: "Features" },
   { id: "who-its-for", label: "Who it's for" },
+  { id: "about", label: "About" },
 ];
+
+// The section being read is the last one to pass a line 40% down the window.
+// The end of the page always counts as the last section, because a short one
+// may never reach that line.
+const findCurrent = () => {
+  const { scrollHeight } = document.documentElement;
+  if (
+    window.scrollY > 0 &&
+    window.scrollY + window.innerHeight >= scrollHeight - 2
+  )
+    return SECTIONS[SECTIONS.length - 1].id;
+  return SECTIONS.reduce((current, { id }) => {
+    const { top } = document.getElementById(id).getBoundingClientRect();
+    return top <= window.innerHeight * 0.4 ? id : current;
+  }, null);
+};
 
 // Stays at the top of the page and marks the section being read.
 const LandingNav = () => {
   const [current, setCurrent] = useState(null);
 
   useEffect(() => {
-    // The section that crosses a line 40% down the window is the current one.
-    const observer = new IntersectionObserver(
-      (entries) =>
-        entries.forEach(({ target, isIntersecting }) =>
-          setCurrent((prev) => {
-            if (isIntersecting) return target.id;
-            return prev === target.id ? null : prev;
-          }),
-        ),
-      { rootMargin: "-40% 0px -60% 0px" },
-    );
-    SECTIONS.forEach(({ id }) => observer.observe(document.getElementById(id)));
-    return () => observer.disconnect();
+    const update = () => setCurrent(findCurrent());
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
   }, []);
 
   return (

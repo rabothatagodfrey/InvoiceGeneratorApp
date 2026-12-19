@@ -1,4 +1,5 @@
 import React from "react";
+import About from "./About";
 import LandingNav from "./LandingNav";
 import SampleInvoice from "./SampleInvoice";
 import StatusDemo from "./StatusDemo";
@@ -110,10 +111,12 @@ const LandingPage = () => (
           </div>
         </div>
       </section>
+
+      <About />
     </main>
 
     <footer className="landing-footer">
-      Built by Godfrey for South African businesses
+      © {new Date().getFullYear()} Invoice Generator
     </footer>
   </div>
 );
