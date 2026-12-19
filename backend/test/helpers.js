@@ -9,7 +9,7 @@ export const startTestServer = async () => {
   }
   const pool = createPool({ connectionString: undefined, database });
   await applySchema(pool);
-  await pool.query("truncate accounts, users, sessions");
+  await pool.query("truncate accounts cascade");
   const server = createApp(pool).listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   const baseUrl = `http://localhost:${server.address().port}/api`;
@@ -31,6 +31,8 @@ export const startTestServer = async () => {
     return {
       get: (path) => request("GET", path),
       post: (path, body) => request("POST", path, body),
+      put: (path, body) => request("PUT", path, body),
+      delete: (path) => request("DELETE", path),
     };
   };
 

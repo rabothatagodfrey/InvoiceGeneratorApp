@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { formatCurrency } from "../utils/calculations";
-import { TYPE_NAMES, describeDocument, getType } from "../utils/documents";
+import { TYPE_NAMES, describeDocument } from "../utils/documents";
 import { downloadInvoicePdf } from "../utils/invoicePdf";
 import { useToast } from "../context/ToastContext";
 import Icon from "./Icon";
@@ -57,7 +57,7 @@ function InvoicePreview({ invoice }) {
   return (
     <section
       className="preview-panel"
-      aria-label={`${TYPE_NAMES[getType(invoice)]} preview`}
+      aria-label={`${TYPE_NAMES[invoice.type]} preview`}
     >
       <div className="preview-actions">
         <button

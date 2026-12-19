@@ -3,7 +3,8 @@
 Two packages in one repository:
 
 - `frontend/`: the React app
-- `backend/`: the Express API, which stores accounts in Postgres
+- `backend/`: the Express API, which stores accounts, quotations and
+  invoices in Postgres
 
 ## Set up once
 
@@ -27,6 +28,9 @@ You need Node 22 or newer and a running Postgres.
    cd backend
    npm run db:setup
    ```
+
+   Run this again after pulling a change to `backend/db/schema.sql`. It keeps
+   what is already saved.
 
 ## Run it
 
@@ -62,4 +66,8 @@ every run.
 - **Company staff:** the admin adds them under Team. They sign in with a username
   such as `sam@example-trading`, and choose their own password the first time.
 
-Invoices are still saved in the browser, not in the database.
+## Quotations and invoices
+
+Each account sees only its own, and company staff share those of the company.
+Anything saved in a browser before this existed stays there until someone signed
+in presses "Move to my account" in the list.

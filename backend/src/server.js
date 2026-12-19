@@ -13,7 +13,7 @@ const checkDatabase = async () => {
     console.warn("PGPASSWORD is empty in backend/.env");
   }
   try {
-    await pool.query("select 1 from users limit 1");
+    await pool.query("select 1 from users, documents limit 1");
   } catch (error) {
     console.error(`Cannot use the database: ${error.message}`);
     console.error(

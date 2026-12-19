@@ -3,7 +3,12 @@ import { useInvoices } from "../../context/InvoiceContext";
 import { useToast } from "../../context/ToastContext";
 import { useModal } from "../../context/ModalContext";
 import { formatCurrency } from "../../utils/calculations";
-import { TYPE_NAMES, getAmountDue, getType } from "../../utils/documents";
+import {
+  countDaysUntil,
+  describeTimeSince,
+  formatDate,
+} from "../../utils/dates";
+import { TYPE_NAMES, getAmountDue } from "../../utils/documents";
 import Choice from "../Choice";
 import Icon from "../Icon";
 import "./InvoiceHistory.css";
@@ -44,19 +49,10 @@ const STATUS_MESSAGES = {
 
 const countDays = (days) => `${days} day${days === 1 ? "" : "s"}`;
 
-const formatDate = (date) =>
-  new Date(date).toLocaleDateString("en-ZA", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-
 // The one date that matters most for an invoice in this state.
 const DateNote = ({ invoice }) => {
-  const { getTimeElapsed, calculateDaysUntilDue } = useInvoices();
-
   if (invoice.status === "draft")
-    return <>Saved {getTimeElapsed(invoice.updatedAt)?.toLowerCase()}</>;
+    return <>Saved {describeTimeSince(invoice.updatedAt)}</>;
   if (invoice.status === "waiting")
     return <>Sent {formatDate(invoice.sentAt)}</>;
   if (invoice.status === "deposit")
@@ -83,7 +79,7 @@ const DateNote = ({ invoice }) => {
       <span className="is-late">{countDays(invoice.daysOverdue)} late</span>
     );
 
-  const daysLeft = calculateDaysUntilDue(invoice.dueDate);
+  const daysLeft = countDaysUntil(invoice.dueDate);
   return (
     <>
       Due {formatDate(invoice.dueDate)}
@@ -93,27 +89,21 @@ const DateNote = ({ invoice }) => {
 };
 
 // The one button that moves a quotation forward.
-const NextStep = ({ quote, onStatusChange, onLoadInvoice }) => {
-  const { invoices, createInvoiceFromQuote } = useInvoices();
-  const toast = useToast();
+const NextStep = ({
+  quote,
+  onStatusChange,
+  onCreateInvoice,
+  onLoadInvoice,
+}) => {
+  const { invoices } = useInvoices();
 
   const createdInvoice = invoices.find(
     (invoice) => invoice.invoiceNumber === quote.createdInvoiceNumber,
   );
 
-  const handleCreate = () => {
-    const result = createInvoiceFromQuote(quote.invoiceNumber);
-    if (result.success) {
-      toast.success(`${result.invoice.invoiceNumber} created as a draft`);
-      onLoadInvoice(result.invoice);
-    } else {
-      toast.error(result.error);
-    }
-  };
-
   const invoiceStep = createdInvoice
     ? ["Open its invoice", () => onLoadInvoice(createdInvoice)]
-    : ["Create invoice", handleCreate];
+    : ["Create invoice", onCreateInvoice];
 
   const steps = {
     waiting: [
@@ -140,28 +130,42 @@ const NextStep = ({ quote, onStatusChange, onLoadInvoice }) => {
 };
 
 const InvoiceCard = ({ invoice, isOpen, onLoadInvoice }) => {
-  const {
-    deleteInvoice,
-    updateStatus,
-    updateDueDate,
-    getAllowedStatusTransitions,
-  } = useInvoices();
+  const { deleteInvoice, updateStatus, updateDueDate, createInvoiceFromQuote } =
+    useInvoices();
   const toast = useToast();
   const modal = useModal();
   // The date being picked, or null while the picker is closed.
   const [newDueDate, setNewDueDate] = useState(null);
+  const [isBusy, setIsBusy] = useState(false);
 
   const { invoiceNumber, status } = invoice;
-  const type = getType(invoice);
+  const type = invoice.type;
   const typeName = TYPE_NAMES[type].toLowerCase();
-  const customer = invoice.companyData?.customerName || "Unknown customer";
+  const customer = invoice.companyData.customerName;
 
-  const changeStatus = (newStatus) => {
-    const result = updateStatus(invoiceNumber, newStatus);
-    if (result.success)
-      toast.success(`${invoiceNumber} ${STATUS_MESSAGES[newStatus]}`);
-    else toast.error(result.error);
+  const run = async (change) => {
+    setIsBusy(true);
+    try {
+      await change();
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsBusy(false);
+    }
   };
+
+  const changeStatus = (newStatus) =>
+    run(async () => {
+      await updateStatus(invoiceNumber, newStatus);
+      toast.success(`${invoiceNumber} ${STATUS_MESSAGES[newStatus]}`);
+    });
+
+  const handleCreateInvoice = () =>
+    run(async () => {
+      const created = await createInvoiceFromQuote(invoiceNumber);
+      toast.success(`${created.invoiceNumber} created as a draft`);
+      onLoadInvoice(created);
+    });
 
   const handleStatusChange = (newStatus) => {
     if (newStatus === "paid") {
@@ -193,112 +197,173 @@ const InvoiceCard = ({ invoice, isOpen, onLoadInvoice }) => {
 
   const handleDueDateSave = (event) => {
     event.preventDefault();
-    const result = updateDueDate(
-      invoiceNumber,
-      new Date(newDueDate).toISOString(),
-    );
-    if (result.success) toast.success("Due date changed");
-    else toast.error("Could not change the due date");
-    setNewDueDate(null);
+    run(async () => {
+      await updateDueDate(invoiceNumber, newDueDate);
+      toast.success("Due date changed");
+      setNewDueDate(null);
+    });
   };
 
   const handleDelete = () =>
     modal.danger(
       `${invoiceNumber} for ${customer} will be gone for good.`,
-      () => {
-        const result = deleteInvoice(invoiceNumber);
-        if (result.success) toast.success(`${invoiceNumber} deleted`);
-        else toast.error(`Could not delete the ${typeName}`);
-      },
+      () =>
+        run(async () => {
+          await deleteInvoice(invoiceNumber);
+          toast.success(`${invoiceNumber} deleted`);
+        }),
       { title: `Delete this ${typeName}?`, confirmText: "Delete" },
     );
 
   return (
     <li className={`history-card ${isOpen ? "is-open" : ""}`}>
-      <div className="history-row">
-        <strong>{customer}</strong>
-        <span className="history-total">
-          {formatCurrency(getAmountDue(invoice))}
-        </span>
-      </div>
-      <div className="history-row is-wrapping">
-        <small>
-          {invoiceNumber}
-          <br />
-          <DateNote invoice={invoice} />
-        </small>
-        <select
-          className={`history-status is-${status}`}
-          aria-label={`Status of ${invoiceNumber}`}
-          value={status}
-          onChange={(event) => handleStatusChange(event.target.value)}
-        >
-          {[status, ...getAllowedStatusTransitions(invoice)].map((option) => (
-            <option key={option} value={option}>
-              {STATUS_LABELS[type][option]}
-            </option>
-          ))}
-        </select>
-      </div>
+      <fieldset disabled={isBusy}>
+        <div className="history-row">
+          <strong>{customer}</strong>
+          <span className="history-total">
+            {formatCurrency(getAmountDue(invoice))}
+          </span>
+        </div>
+        <div className="history-row is-wrapping">
+          <small>
+            {invoiceNumber}
+            <br />
+            <DateNote invoice={invoice} />
+          </small>
+          <select
+            className={`history-status is-${status}`}
+            aria-label={`Status of ${invoiceNumber}`}
+            value={status}
+            onChange={(event) => handleStatusChange(event.target.value)}
+          >
+            {[status, ...invoice.nextStatuses].map((option) => (
+              <option key={option} value={option}>
+                {STATUS_LABELS[type][option]}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      {type === "quote" && (
-        <NextStep
-          quote={invoice}
-          onStatusChange={handleStatusChange}
-          onLoadInvoice={onLoadInvoice}
-        />
-      )}
+        {type === "quote" && (
+          <NextStep
+            quote={invoice}
+            onStatusChange={handleStatusChange}
+            onCreateInvoice={handleCreateInvoice}
+            onLoadInvoice={onLoadInvoice}
+          />
+        )}
 
-      <div className="history-actions">
-        <button
-          type="button"
-          className="pill"
-          onClick={() => onLoadInvoice(invoice)}
-        >
-          Open
-        </button>
-        {(status === "sent" || status === "overdue") && (
+        <div className="history-actions">
           <button
             type="button"
-            className="icon-button"
-            aria-label={`Change the due date of ${invoiceNumber}`}
-            aria-expanded={newDueDate !== null}
-            onClick={() =>
-              setNewDueDate(
-                newDueDate === null
-                  ? (invoice.dueDate || "").split("T")[0]
-                  : null,
-              )
-            }
+            className="pill"
+            onClick={() => onLoadInvoice(invoice)}
           >
-            <Icon name="calendar" />
+            Open
           </button>
-        )}
-        <button
-          type="button"
-          className="icon-button is-danger"
-          aria-label={`Delete ${invoiceNumber}`}
-          onClick={handleDelete}
-        >
-          <Icon name="trash" />
-        </button>
-      </div>
+          {(status === "sent" || status === "overdue") && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Change the due date of ${invoiceNumber}`}
+              aria-expanded={newDueDate !== null}
+              onClick={() =>
+                setNewDueDate(newDueDate === null ? invoice.dueDate : null)
+              }
+            >
+              <Icon name="calendar" />
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon-button is-danger"
+            aria-label={`Delete ${invoiceNumber}`}
+            onClick={handleDelete}
+          >
+            <Icon name="trash" />
+          </button>
+        </div>
 
-      {newDueDate !== null && (
-        <form className="history-due" onSubmit={handleDueDateSave}>
-          <input
-            type="date"
-            required
-            aria-label="New due date"
-            min={new Date().toISOString().split("T")[0]}
-            value={newDueDate}
-            onChange={(event) => setNewDueDate(event.target.value)}
-          />
-          <button className="pill is-main">Save</button>
-        </form>
-      )}
+        {newDueDate !== null && (
+          <form className="history-due" onSubmit={handleDueDateSave}>
+            <input
+              type="date"
+              required
+              aria-label="New due date"
+              min={new Date().toISOString().split("T")[0]}
+              value={newDueDate}
+              onChange={(event) => setNewDueDate(event.target.value)}
+            />
+            <button className="pill is-main">Save</button>
+          </form>
+        )}
+      </fieldset>
     </li>
   );
+};
+
+// Offered to whoever signs in on a browser that still holds documents from
+// before they were kept in accounts.
+const BrowserDocuments = () => {
+  const { browserDocuments, moveBrowserDocuments } = useInvoices();
+  const toast = useToast();
+  const modal = useModal();
+  const [isMoving, setIsMoving] = useState(false);
+
+  const total = browserDocuments.length;
+  if (total === 0) return null;
+
+  const move = async () => {
+    setIsMoving(true);
+    try {
+      const moved = await moveBrowserDocuments();
+      if (moved > 0) toast.success(`${moved} moved to your account`);
+      if (moved < total)
+        toast.error(
+          `${total - moved} could not be moved and stayed in this browser`,
+        );
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsMoving(false);
+    }
+  };
+
+  return (
+    <div className="history-move">
+      <p>
+        {total === 1 ? "1 document is" : `${total} documents are`} saved only in
+        this browser.
+      </p>
+      <button
+        type="button"
+        className="pill"
+        disabled={isMoving}
+        onClick={() =>
+          modal.confirm(
+            "Do this only if they are yours. They will be saved in the account you are signed in to, and removed from this browser.",
+            move,
+            { title: "Move them to your account?", confirmText: "Move them" },
+          )
+        }
+      >
+        {isMoving ? "Moving…" : "Move to my account"}
+      </button>
+    </div>
+  );
+};
+
+const downloadBackup = (documents) => {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(documents, null, 2)], {
+      type: "application/json",
+    }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `invoices_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
 };
 
 const InvoiceHistory = ({
@@ -310,21 +375,27 @@ const InvoiceHistory = ({
 }) => {
   const {
     invoices: allInvoices,
-    getFilteredInvoices,
-    filter,
-    setFilter,
-    searchQuery,
-    setSearchQuery,
-    exportInvoices,
+    isLoading,
+    loadError,
+    loadInvoices,
   } = useInvoices();
+  const [filter, setFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
   // A status of one list means nothing in the other.
-  useEffect(() => setFilter("all"), [type, setFilter]);
+  useEffect(() => setFilter("all"), [type]);
 
   const labels = STATUS_LABELS[type];
   const listName = LIST_NAMES[type];
-  const invoices = allInvoices.filter((invoice) => getType(invoice) === type);
-  const shown = getFilteredInvoices(type);
+  const invoices = allInvoices.filter((invoice) => invoice.type === type);
+  const search = searchQuery.trim().toLowerCase();
+  const shown = invoices.filter(
+    ({ status, invoiceNumber, companyData }) =>
+      (filter === "all" || status === filter) &&
+      [invoiceNumber, companyData.companyName, companyData.customerName].some(
+        (text) => text.toLowerCase().includes(search),
+      ),
+  );
   const countOf = (status) =>
     invoices.filter((invoice) => invoice.status === status).length;
 
@@ -338,7 +409,8 @@ const InvoiceHistory = ({
           .reduce((sum, invoice) => sum + getAmountDue(invoice), 0);
 
   const getEmptyMessage = () => {
-    if (searchQuery) return "Nothing matches your search.";
+    if (isLoading) return "Opening your list…";
+    if (search) return "Nothing matches your search.";
     if (filter !== "all") return `No ${listName.toLowerCase()} here.`;
     return `${listName} you save will show here.`;
   };
@@ -363,6 +435,8 @@ const InvoiceHistory = ({
             <Icon name="close" />
           </button>
         </div>
+
+        <BrowserDocuments />
 
         {moneyToCome > 0 && (
           <p className="history-unpaid">
@@ -399,8 +473,16 @@ const InvoiceHistory = ({
           })}
         </div>
 
+        {loadError && (
+          <div className="history-empty" role="alert">
+            <p>{loadError}</p>
+            <button type="button" className="pill" onClick={loadInvoices}>
+              Try again
+            </button>
+          </div>
+        )}
         {shown.length === 0 ? (
-          <p className="history-empty">{getEmptyMessage()}</p>
+          !loadError && <p className="history-empty">{getEmptyMessage()}</p>
         ) : (
           <ul>
             {shown.map((invoice) => (
@@ -418,7 +500,7 @@ const InvoiceHistory = ({
           <button
             type="button"
             className="pill is-quiet"
-            onClick={exportInvoices}
+            onClick={() => downloadBackup(allInvoices)}
           >
             <Icon name="download" /> Back up everything
           </button>

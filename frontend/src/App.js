@@ -21,10 +21,10 @@ import {
   calculateAmounts,
   getAmountDue,
   getDepositError,
-  getToday,
-  getType,
+  hasSameContent,
   withPrefix,
 } from "./utils/documents";
+import { formatDate } from "./utils/dates";
 import { useToast } from "./context/ToastContext";
 import { useModal } from "./context/ModalContext";
 import { useInvoices } from "./context/InvoiceContext";
@@ -38,7 +38,8 @@ function App() {
   const modal = useModal();
   const {
     invoices,
-    saveInvoice,
+    createInvoice,
+    updateInvoice,
     currentInvoice,
     clearCurrentInvoice,
     loadInvoiceForEdit,
@@ -50,6 +51,8 @@ function App() {
 
   // Which of the two lists is showing: "quote" or "invoice"
   const [listType, setListType] = useState("quote");
+
+  const [isSaving, setIsSaving] = useState(false);
 
   // Track which invoice we've already loaded to prevent infinite loops
   const loadedInvoiceRef = useRef(null);
@@ -88,7 +91,11 @@ function App() {
   const invoice = {
     type,
     invoiceNumber,
-    invoiceDate: getToday(),
+    // A document is dated the day it was sent.
+    invoiceDate: formatDate(
+      (saved && (saved.sentAt || saved.paidAt)) || new Date(),
+      "long",
+    ),
     ...form,
     ...calculateAmounts(form),
     ...(saved?.quoteNumber && {
@@ -98,10 +105,7 @@ function App() {
   };
 
   const hasUnsavedWork = saved
-    ? Object.keys(form).some(
-        (key) =>
-          JSON.stringify(form[key]) !== JSON.stringify(saved[key] ?? null),
-      )
+    ? !hasSameContent(form, saved)
     : items.length > 0 || Boolean(companyData.companyName);
 
   // Load invoice for editing - FIXED to prevent infinite loop
@@ -113,23 +117,13 @@ function App() {
       // Mark this invoice as loaded
       loadedInvoiceRef.current = currentInvoice.invoiceNumber;
 
-      setType(getType(currentInvoice));
-      setListType(getType(currentInvoice));
-      setDeposit(currentInvoice.deposit || null);
-      setCompanyData(
-        currentInvoice.companyData || {
-          companyName: "",
-          companyEmail: "",
-          companyPhone: "",
-          companyAddress: "",
-          customerName: "",
-          customerEmail: "",
-        },
-      );
-      setItems(currentInvoice.items || []);
-      // An invoice saved with 0% VAT must stay at 0%.
-      setVatRate(currentInvoice.vatRate ?? DEFAULT_VAT_RATE);
-      setDiscount(currentInvoice.discount || 0);
+      setType(currentInvoice.type);
+      setListType(currentInvoice.type);
+      setDeposit(currentInvoice.deposit);
+      setCompanyData(currentInvoice.companyData);
+      setItems(currentInvoice.items);
+      setVatRate(currentInvoice.vatRate);
+      setDiscount(currentInvoice.discount);
       setInvoiceNumber(currentInvoice.invoiceNumber);
       setIsEditMode(true);
       // On a small screen the list covers the editor, so get out of the way.
@@ -182,30 +176,36 @@ function App() {
     return getDepositError(invoice.deposit, invoice.total);
   };
 
-  const getSavedMessage = (status) => {
-    const name = `${invoiceNumber} for ${companyData.customerName}, ${formatCurrency(getAmountDue(invoice))}`;
+  const getSavedMessage = (status, number) => {
+    const name = `${number} for ${companyData.customerName}, ${formatCurrency(getAmountDue(invoice))}`;
     if (status === "draft")
       return `${name}, is saved as a draft. You can open it again from your ${typeName}s.`;
     if (status === "sent") return `${name}, is saved and marked as sent.`;
     return `${name}, is now waiting for approval. When the customer says yes, mark it as approved in your quotations.`;
   };
 
-  const save = (status) => {
-    const result = saveInvoice({ ...invoice, status });
-    if (!result.success) {
-      toast.error(`Could not save the ${typeName}. Please try again.`);
-      return;
-    }
+  const save = async (status) => {
+    setIsSaving(true);
+    try {
+      const document = { ...invoice, status };
+      // The server picks another number if this one is taken.
+      const result = saved
+        ? await updateInvoice(invoiceNumber, document)
+        : await createInvoice(document);
 
-    setListType(type);
-    modal.openModal({
-      title: `${TYPE_NAMES[type]} saved successfully`,
-      message: getSavedMessage(status),
-      confirmText: "Done",
-      showCancel: false,
-    });
-    if (!isEditMode) {
-      handleReset(false); // Reset without confirmation
+      setListType(type);
+      modal.openModal({
+        title: `${TYPE_NAMES[type]} saved successfully`,
+        message: getSavedMessage(status, result.invoiceNumber),
+        confirmText: "Done",
+        showCancel: false,
+      });
+      if (isEditMode) setInvoiceNumber(result.invoiceNumber);
+      else handleReset(false); // Reset without confirmation
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -225,6 +225,12 @@ function App() {
         () => save(status),
         { title: "Change an approved quotation?", confirmText: "Save anyway" },
       );
+    } else if (type === "invoice" && saved?.status === "paid") {
+      modal.warning(
+        "This invoice is marked as paid. Saving it again clears the payment date.",
+        () => save(status),
+        { title: "Change a paid invoice?", confirmText: "Save anyway" },
+      );
     } else {
       save(status);
     }
@@ -241,7 +247,7 @@ function App() {
       modal.warning(
         "It will replace what you have typed. Save it first if you want to keep it.",
         () => {
-          loadInvoiceForEdit(chosen.invoiceNumber);
+          loadInvoiceForEdit(chosen);
         },
         {
           title: `Open ${chosen.invoiceNumber}?`,
@@ -249,7 +255,7 @@ function App() {
         },
       );
     } else {
-      loadInvoiceForEdit(chosen.invoiceNumber);
+      loadInvoiceForEdit(chosen);
     }
   };
 
@@ -336,6 +342,7 @@ function App() {
             <button
               type="button"
               className="pill"
+              disabled={isSaving}
               onClick={() => handleSave("draft")}
             >
               Save draft
@@ -343,6 +350,7 @@ function App() {
             <button
               type="button"
               className="pill is-main"
+              disabled={isSaving}
               onClick={() => handleSave(type === "quote" ? "waiting" : "sent")}
             >
               Save as sent

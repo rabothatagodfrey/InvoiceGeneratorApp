@@ -5,22 +5,20 @@ import {
   formatCurrency,
 } from "./calculations";
 
-// Quotations and invoices are kept in one list and share most of their fields.
-// Those saved before quotations existed have no type, and are invoices.
 export const TYPE_NAMES = { quote: "Quotation", invoice: "Invoice" };
 const NUMBER_PREFIXES = { quote: "QUO", invoice: "INV" };
 
-export const getType = (document) => document.type || "invoice";
+const COMPANY_FIELDS = [
+  "companyName",
+  "companyEmail",
+  "companyPhone",
+  "companyAddress",
+  "customerName",
+  "customerEmail",
+];
 
 export const withPrefix = (number, type) =>
   number.replace(/^[A-Z]+/, NUMBER_PREFIXES[type]);
-
-export const getToday = () =>
-  new Date().toLocaleDateString("en-ZA", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
 
 const toCents = (amount) => Math.round(amount * 100) / 100;
 
@@ -53,6 +51,23 @@ export const calculateAmounts = ({ items, vatRate, discount, deposit }) => {
   };
 };
 
+const flatten = ({ companyData, items, vatRate, discount, deposit }) =>
+  JSON.stringify([
+    COMPANY_FIELDS.map((field) => companyData[field].trim()),
+    items.map((item) => [
+      item.name.trim(),
+      item.description.trim(),
+      item.quantity,
+      item.price,
+    ]),
+    vatRate,
+    discount,
+    deposit && [deposit.type, deposit.value],
+  ]);
+
+export const hasSameContent = (first, second) =>
+  flatten(first) === flatten(second);
+
 // What the customer still has to pay on an invoice.
 export const getAmountDue = ({ total = 0, depositPaid = 0 }) =>
   toCents(toCents(total) - depositPaid);
@@ -68,7 +83,7 @@ export const describeDocument = (document) => {
   ];
   if (discount > 0) rows.push(["Discount", `-${formatCurrency(discount)}`]);
 
-  if (getType(document) === "quote") {
+  if (document.type === "quote") {
     const share = deposit?.type === "percent" ? ` (${deposit.value}%)` : "";
     const balance = toCents(toCents(total) - depositAmount);
     return {

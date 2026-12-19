@@ -40,3 +40,35 @@ create table if not exists sessions (
 );
 
 create index if not exists sessions_user_id_idx on sessions (user_id);
+
+-- Quotations and invoices. Totals are worked out from content when read, so
+-- they cannot disagree with it.
+create table if not exists documents (
+  id bigint generated always as identity primary key,
+  account_id bigint not null references accounts (id) on delete cascade,
+  type text not null check (type in ('quote', 'invoice')),
+  number text not null,
+  status text not null,
+  -- Sender, customer, items, VAT rate, discount and deposit.
+  content jsonb not null,
+  -- On an invoice made from a quotation: its number, and the deposit paid.
+  quote_number text,
+  deposit_paid numeric(14, 2) not null default 0,
+  due_date date,
+  sent_at timestamptz,
+  approved_at timestamptz,
+  deposit_paid_at timestamptz,
+  declined_at timestamptz,
+  paid_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (account_id, number),
+  -- A quotation becomes at most one invoice.
+  unique (account_id, quote_number),
+  -- "paid" on a quotation is not stored: it follows from its invoice.
+  check (
+    (type = 'quote' and status in
+      ('draft', 'waiting', 'deposit', 'balance', 'approved', 'declined'))
+    or (type = 'invoice' and status in ('draft', 'sent', 'overdue', 'paid'))
+  )
+);
