@@ -54,8 +54,9 @@ const Modal = ({
             autoFocus={!showCancel}
             className={`pill ${type === "danger" ? "is-danger" : "is-main"}`}
             onClick={() => {
-              onConfirm();
+              // Closed first, so that confirming can open another message.
               onClose();
+              onConfirm();
             }}
           >
             {confirmText}

@@ -1,23 +1,38 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useInvoices } from "../../context/InvoiceContext";
 import { useToast } from "../../context/ToastContext";
 import { useModal } from "../../context/ModalContext";
 import { formatCurrency } from "../../utils/calculations";
+import { TYPE_NAMES, getAmountDue, getType } from "../../utils/documents";
+import Choice from "../Choice";
 import Icon from "../Icon";
 import "./InvoiceHistory.css";
 
+const LIST_NAMES = { quote: "Quotations", invoice: "Invoices" };
+
 const STATUS_LABELS = {
-  draft: "Draft",
-  sent: "Sent",
-  paid: "Paid",
-  overdue: "Overdue",
+  quote: {
+    draft: "Draft",
+    waiting: "Waiting for approval",
+    deposit: "Pending deposit",
+    approved: "Approved",
+    declined: "Declined",
+  },
+  invoice: { draft: "Draft", sent: "Sent", paid: "Paid", overdue: "Overdue" },
 };
+
+// Short enough to sit side by side
+const FILTER_LABELS = { waiting: "Waiting", deposit: "Deposit" };
 
 const STATUS_MESSAGES = {
   draft: "moved back to draft",
   sent: "marked as sent",
   paid: "marked as paid",
   overdue: "marked as overdue",
+  waiting: "is waiting for approval",
+  deposit: "approved, now waiting for the deposit",
+  approved: "approved",
+  declined: "marked as declined",
 };
 
 const countDays = (days) => `${days} day${days === 1 ? "" : "s"}`;
@@ -35,6 +50,14 @@ const DateNote = ({ invoice }) => {
 
   if (invoice.status === "draft")
     return <>Saved {getTimeElapsed(invoice.updatedAt)?.toLowerCase()}</>;
+  if (invoice.status === "waiting")
+    return <>Sent {formatDate(invoice.sentAt)}</>;
+  if (invoice.status === "deposit")
+    return <>Deposit of {formatCurrency(invoice.depositAmount)}</>;
+  if (invoice.status === "approved")
+    return <>Approved {formatDate(invoice.approvedAt)}</>;
+  if (invoice.status === "declined")
+    return <>Declined {formatDate(invoice.declinedAt)}</>;
   if (invoice.status === "paid") return <>Paid {formatDate(invoice.paidAt)}</>;
   if (invoice.daysOverdue > 0)
     return (
@@ -50,7 +73,50 @@ const DateNote = ({ invoice }) => {
   );
 };
 
-const InvoiceCard = ({ invoice, isOpen, onOpen }) => {
+// The one button that moves a quotation forward.
+const NextStep = ({ quote, onStatusChange, onLoadInvoice }) => {
+  const { invoices, createInvoiceFromQuote } = useInvoices();
+  const toast = useToast();
+
+  const createdInvoice = invoices.find(
+    (invoice) => invoice.invoiceNumber === quote.createdInvoiceNumber,
+  );
+
+  const handleCreate = () => {
+    const result = createInvoiceFromQuote(quote.invoiceNumber);
+    if (result.success) {
+      toast.success(`${result.invoice.invoiceNumber} created as a draft`);
+      onLoadInvoice(result.invoice);
+    } else {
+      toast.error(result.error);
+    }
+  };
+
+  const steps = {
+    waiting: [
+      "Customer approved",
+      () => onStatusChange(quote.deposit ? "deposit" : "approved"),
+    ],
+    deposit: ["Deposit received", () => onStatusChange("approved")],
+    approved: createdInvoice
+      ? ["Open its invoice", () => onLoadInvoice(createdInvoice)]
+      : ["Create invoice", handleCreate],
+  };
+  if (!steps[quote.status]) return null;
+
+  const [label, handleClick] = steps[quote.status];
+  return (
+    <button
+      type="button"
+      className="pill is-main history-next"
+      onClick={handleClick}
+    >
+      {label}
+    </button>
+  );
+};
+
+const InvoiceCard = ({ invoice, isOpen, onLoadInvoice }) => {
   const {
     deleteInvoice,
     updateStatus,
@@ -63,6 +129,8 @@ const InvoiceCard = ({ invoice, isOpen, onOpen }) => {
   const [newDueDate, setNewDueDate] = useState(null);
 
   const { invoiceNumber, status } = invoice;
+  const type = getType(invoice);
+  const typeName = TYPE_NAMES[type].toLowerCase();
   const customer = invoice.companyData?.customerName || "Unknown customer";
 
   const changeStatus = (newStatus) => {
@@ -82,6 +150,12 @@ const InvoiceCard = ({ invoice, isOpen, onOpen }) => {
           confirmText: "Mark as paid",
           type: "success",
         },
+      );
+    } else if (status === "deposit" && newStatus === "approved") {
+      modal.confirm(
+        `This records today as the day ${customer} paid the deposit of ${formatCurrency(invoice.depositAmount)}.`,
+        () => changeStatus("approved"),
+        { title: "Deposit received?", confirmText: "Yes, received" },
       );
     } else if (status === "paid") {
       modal.warning(
@@ -111,9 +185,9 @@ const InvoiceCard = ({ invoice, isOpen, onOpen }) => {
       () => {
         const result = deleteInvoice(invoiceNumber);
         if (result.success) toast.success(`${invoiceNumber} deleted`);
-        else toast.error("Could not delete the invoice");
+        else toast.error(`Could not delete the ${typeName}`);
       },
-      { title: "Delete this invoice?", confirmText: "Delete" },
+      { title: `Delete this ${typeName}?`, confirmText: "Delete" },
     );
 
   return (
@@ -121,10 +195,10 @@ const InvoiceCard = ({ invoice, isOpen, onOpen }) => {
       <div className="history-row">
         <strong>{customer}</strong>
         <span className="history-total">
-          {formatCurrency(invoice.total || 0)}
+          {formatCurrency(getAmountDue(invoice))}
         </span>
       </div>
-      <div className="history-row">
+      <div className="history-row is-wrapping">
         <small>
           {invoiceNumber}
           <br />
@@ -136,16 +210,28 @@ const InvoiceCard = ({ invoice, isOpen, onOpen }) => {
           value={status}
           onChange={(event) => handleStatusChange(event.target.value)}
         >
-          {[status, ...getAllowedStatusTransitions(status)].map((option) => (
+          {[status, ...getAllowedStatusTransitions(invoice)].map((option) => (
             <option key={option} value={option}>
-              {STATUS_LABELS[option]}
+              {STATUS_LABELS[type][option]}
             </option>
           ))}
         </select>
       </div>
 
+      {type === "quote" && (
+        <NextStep
+          quote={invoice}
+          onStatusChange={handleStatusChange}
+          onLoadInvoice={onLoadInvoice}
+        />
+      )}
+
       <div className="history-actions">
-        <button type="button" className="pill" onClick={onOpen}>
+        <button
+          type="button"
+          className="pill"
+          onClick={() => onLoadInvoice(invoice)}
+        >
           Open
         </button>
         {(status === "sent" || status === "overdue") && (
@@ -192,9 +278,15 @@ const InvoiceCard = ({ invoice, isOpen, onOpen }) => {
   );
 };
 
-const InvoiceHistory = ({ openInvoiceNumber, onLoadInvoice, onClose }) => {
+const InvoiceHistory = ({
+  type,
+  onChangeType,
+  openInvoiceNumber,
+  onLoadInvoice,
+  onClose,
+}) => {
   const {
-    invoices,
+    invoices: allInvoices,
     getFilteredInvoices,
     filter,
     setFilter,
@@ -203,40 +295,56 @@ const InvoiceHistory = ({ openInvoiceNumber, onLoadInvoice, onClose }) => {
     exportInvoices,
   } = useInvoices();
 
-  const shown = getFilteredInvoices();
+  // A status of one list means nothing in the other.
+  useEffect(() => setFilter("all"), [type, setFilter]);
+
+  const labels = STATUS_LABELS[type];
+  const listName = LIST_NAMES[type];
+  const invoices = allInvoices.filter((invoice) => getType(invoice) === type);
+  const shown = getFilteredInvoices(type);
   const countOf = (status) =>
     invoices.filter((invoice) => invoice.status === status).length;
-  const unpaid = invoices
-    .filter(({ status }) => status === "sent" || status === "overdue")
-    .reduce((sum, { total }) => sum + (total || 0), 0);
+
+  const moneyToCome =
+    type === "quote"
+      ? invoices
+          .filter(({ status }) => status === "deposit")
+          .reduce((sum, { depositAmount }) => sum + depositAmount, 0)
+      : invoices
+          .filter(({ status }) => status === "sent" || status === "overdue")
+          .reduce((sum, invoice) => sum + getAmountDue(invoice), 0);
 
   const getEmptyMessage = () => {
     if (searchQuery) return "Nothing matches your search.";
-    if (filter !== "all")
-      return `No ${STATUS_LABELS[filter].toLowerCase()} invoices.`;
-    return "Invoices you save will show here.";
+    if (filter !== "all") return `No ${listName.toLowerCase()} here.`;
+    return `${listName} you save will show here.`;
   };
 
   return (
     <>
       <div className="history-backdrop" onClick={onClose} />
-      <aside className="history" aria-label="Your invoices">
+      <aside className="history" aria-label="Your quotations and invoices">
         <div className="history-row">
-          <h2>Invoices</h2>
+          <Choice
+            label="Which list to show"
+            options={LIST_NAMES}
+            value={type}
+            onChange={onChangeType}
+          />
           <button
             type="button"
             className="icon-button"
-            aria-label="Hide invoices"
+            aria-label="Hide this list"
             onClick={onClose}
           >
             <Icon name="close" />
           </button>
         </div>
 
-        {unpaid > 0 && (
+        {moneyToCome > 0 && (
           <p className="history-unpaid">
-            Still owed to you
-            <strong>{formatCurrency(unpaid)}</strong>
+            {type === "quote" ? "Deposits to come" : "Still owed to you"}
+            <strong>{formatCurrency(moneyToCome)}</strong>
           </p>
         )}
 
@@ -244,7 +352,7 @@ const InvoiceHistory = ({ openInvoiceNumber, onLoadInvoice, onClose }) => {
           <Icon name="search" />
           <input
             type="search"
-            aria-label="Search invoices"
+            aria-label={`Search ${listName.toLowerCase()}`}
             placeholder="Search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
@@ -252,7 +360,7 @@ const InvoiceHistory = ({ openInvoiceNumber, onLoadInvoice, onClose }) => {
         </div>
 
         <div className="history-filters" role="group" aria-label="Show">
-          {["all", ...Object.keys(STATUS_LABELS)].map((key) => {
+          {["all", ...Object.keys(labels)].map((key) => {
             const count = key === "all" ? invoices.length : countOf(key);
             return (
               <button
@@ -261,7 +369,7 @@ const InvoiceHistory = ({ openInvoiceNumber, onLoadInvoice, onClose }) => {
                 aria-pressed={filter === key}
                 onClick={() => setFilter(key)}
               >
-                {STATUS_LABELS[key] || "All"}
+                {FILTER_LABELS[key] || labels[key] || "All"}
                 {count > 0 && <span> {count}</span>}
               </button>
             );
@@ -277,19 +385,19 @@ const InvoiceHistory = ({ openInvoiceNumber, onLoadInvoice, onClose }) => {
                 key={invoice.invoiceNumber}
                 invoice={invoice}
                 isOpen={invoice.invoiceNumber === openInvoiceNumber}
-                onOpen={() => onLoadInvoice(invoice)}
+                onLoadInvoice={onLoadInvoice}
               />
             ))}
           </ul>
         )}
 
-        {invoices.length > 0 && (
+        {allInvoices.length > 0 && (
           <button
             type="button"
             className="pill is-quiet"
             onClick={exportInvoices}
           >
-            <Icon name="download" /> Back up all invoices
+            <Icon name="download" /> Back up everything
           </button>
         )}
       </aside>

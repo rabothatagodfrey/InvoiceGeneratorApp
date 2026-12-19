@@ -119,6 +119,53 @@
   opacity: 1;
 }
 
+.deposit-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.editor-card .deposit-switch h2 {
+  margin: 0;
+}
+
+.deposit-switch small {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.deposit-switch input {
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: radial-gradient(circle, white 11px, transparent 11.5px) -11px 0
+    no-repeat #8a93a8;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background-position 0.2s,
+    background-color 0.2s;
+}
+
+.deposit-switch input:checked {
+  background-color: var(--blue);
+  background-position: 11px 0;
+}
+
+.deposit-amount {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  align-items: start;
+  gap: 0 14px;
+}
+
+.deposit-amount .choice {
+  margin: 28px 0 14px;
+}
+
 /* Items already on the invoice */
 .item-list {
   display: grid;

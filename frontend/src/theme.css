@@ -111,6 +111,36 @@
   transform: none;
 }
 
+/* A few options side by side, one of them chosen */
+.choice {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: #dfe7f9;
+}
+
+.choice button {
+  flex: 1;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: #465069;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.choice button:hover {
+  color: var(--ink);
+}
+
+.choice button[aria-pressed="true"] {
+  background: white;
+  color: var(--blue-dark);
+}
+
 /* A round button holding one icon */
 .icon-button {
   flex: none;

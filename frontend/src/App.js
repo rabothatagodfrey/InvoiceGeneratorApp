@@ -1,9 +1,11 @@
 // src/App.js
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./App.css";
 import CompanyInfo from "./components/CompanyInfo";
 import ItemForm from "./components/ItemForm";
 import ItemList from "./components/ItemList";
+import Choice from "./components/Choice";
+import DepositForm from "./components/DepositForm";
 import InvoiceSummary from "./components/InvoiceSummary";
 import InvoicePreview from "./components/InvoicePreview";
 import Icon from "./components/Icon";
@@ -12,11 +14,17 @@ import APIDemo from "./components/APIDemo";
 import {
   generateInvoiceNumber,
   DEFAULT_VAT_RATE,
-  calculateSubtotal,
-  calculateVAT,
-  calculateTotal,
   formatCurrency,
 } from "./utils/calculations";
+import {
+  TYPE_NAMES,
+  calculateAmounts,
+  getAmountDue,
+  getDepositError,
+  getToday,
+  getType,
+  withPrefix,
+} from "./utils/documents";
 import { useToast } from "./context/ToastContext";
 import { useModal } from "./context/ModalContext";
 import { useInvoices } from "./context/InvoiceContext";
@@ -40,10 +48,14 @@ function App() {
     () => window.matchMedia(WIDE_SCREEN).matches,
   );
 
+  // Which of the two lists is showing: "quote" or "invoice"
+  const [listType, setListType] = useState("quote");
+
   // Track which invoice we've already loaded to prevent infinite loops
   const loadedInvoiceRef = useRef(null);
 
-  // Invoice state
+  // What the form holds
+  const [type, setType] = useState("quote");
   const [companyData, setCompanyData] = useState({
     companyName: "",
     companyEmail: "",
@@ -56,18 +68,41 @@ function App() {
   const [items, setItems] = useState([]);
   const [vatRate, setVatRate] = useState(DEFAULT_VAT_RATE);
   const [discount, setDiscount] = useState(0);
-  const [invoiceNumber, setInvoiceNumber] = useState(generateInvoiceNumber());
+  const [deposit, setDeposit] = useState(null);
+  const [invoiceNumber, setInvoiceNumber] = useState(() =>
+    withPrefix(generateInvoiceNumber(), "quote"),
+  );
   const [isEditMode, setIsEditMode] = useState(false);
 
-  const invoiceDate = useMemo(
-    () =>
-      new Date().toLocaleDateString("en-ZA", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }),
-    [],
-  );
+  const saved =
+    isEditMode && invoices.find((inv) => inv.invoiceNumber === invoiceNumber);
+  const typeName = TYPE_NAMES[type].toLowerCase();
+
+  const form = {
+    companyData,
+    items,
+    vatRate,
+    discount,
+    deposit: type === "quote" ? deposit : null,
+  };
+  const invoice = {
+    type,
+    invoiceNumber,
+    invoiceDate: getToday(),
+    ...form,
+    ...calculateAmounts(form),
+    ...(saved?.quoteNumber && {
+      quoteNumber: saved.quoteNumber,
+      depositPaid: saved.depositPaid,
+    }),
+  };
+
+  const hasUnsavedWork = saved
+    ? Object.keys(form).some(
+        (key) =>
+          JSON.stringify(form[key]) !== JSON.stringify(saved[key] ?? null),
+      )
+    : items.length > 0 || Boolean(companyData.companyName);
 
   // Load invoice for editing - FIXED to prevent infinite loop
   useEffect(() => {
@@ -78,6 +113,9 @@ function App() {
       // Mark this invoice as loaded
       loadedInvoiceRef.current = currentInvoice.invoiceNumber;
 
+      setType(getType(currentInvoice));
+      setListType(getType(currentInvoice));
+      setDeposit(currentInvoice.deposit || null);
       setCompanyData(
         currentInvoice.companyData || {
           companyName: "",
@@ -113,7 +151,7 @@ function App() {
   const handleRemoveItem = (itemId) => {
     const item = items.find((i) => i.id === itemId);
     modal.danger(
-      `"${item?.name}" will be taken off this invoice.`,
+      `"${item?.name}" will be taken off this ${typeName}.`,
       () => {
         setItems((prev) => prev.filter((item) => item.id !== itemId));
       },
@@ -132,77 +170,86 @@ function App() {
     );
   };
 
-  const handleSaveInvoice = (status = "draft") => {
-    // Validation
-    if (!companyData.companyName) {
-      toast.error("Add your company name first");
+  const handleChangeType = (newType) => {
+    setType(newType);
+    setInvoiceNumber((number) => withPrefix(number, newType));
+  };
+
+  const findProblem = () => {
+    if (!companyData.companyName) return "Add your company name first";
+    if (!companyData.customerName) return "Add a customer name first";
+    if (items.length === 0) return "Add at least one item first";
+    return getDepositError(invoice.deposit, invoice.total);
+  };
+
+  const getSavedMessage = (status) => {
+    const name = `${invoiceNumber} for ${companyData.customerName}, ${formatCurrency(getAmountDue(invoice))}`;
+    if (status === "draft")
+      return `${name}, is saved as a draft. You can open it again from your ${typeName}s.`;
+    if (status === "sent") return `${name}, is saved and marked as sent.`;
+    return `${name}, is now waiting for approval. When the customer says yes, mark it as approved in your quotations.`;
+  };
+
+  const save = (status) => {
+    const result = saveInvoice({ ...invoice, status });
+    if (!result.success) {
+      toast.error(`Could not save the ${typeName}. Please try again.`);
       return;
     }
-    if (!companyData.customerName) {
-      toast.error("Add a customer name first");
-      return;
-    }
-    if (items.length === 0) {
-      toast.error("Add at least one item first");
-      return;
-    }
 
-    const subtotal = calculateSubtotal(items);
-    const vatAmount = calculateVAT(subtotal, vatRate);
-    const total = calculateTotal(subtotal, vatAmount, discount);
-
-    const invoiceData = {
-      invoiceNumber,
-      invoiceDate,
-      companyData,
-      items,
-      vatRate,
-      discount,
-      subtotal,
-      vatAmount,
-      total,
-      status,
-    };
-
-    const result = saveInvoice(invoiceData);
-
-    if (result.success) {
-      modal.openModal({
-        title: "Saved successfully",
-        message: `${invoiceNumber} for ${companyData.customerName}, ${formatCurrency(total)}, is ${
-          status === "sent" ? "saved and marked as sent" : "saved as a draft"
-        }. You can open it again from your invoices.`,
-        confirmText: "Done",
-        showCancel: false,
-      });
-      if (!isEditMode) {
-        handleReset(false); // Reset without confirmation
-      }
-    } else {
-      toast.error("Could not save the invoice. Please try again.");
+    setListType(type);
+    modal.openModal({
+      title: `${TYPE_NAMES[type]} saved successfully`,
+      message: getSavedMessage(status),
+      confirmText: "Done",
+      showCancel: false,
+    });
+    if (!isEditMode) {
+      handleReset(false); // Reset without confirmation
     }
   };
 
-  const handleLoadInvoice = (invoice) => {
-    // Check if we're loading a different invoice
-    if (invoice.invoiceNumber === loadedInvoiceRef.current) {
-      toast.info("This invoice is already open");
+  const handleSave = (status) => {
+    const problem = findProblem();
+    if (problem) {
+      toast.error(problem);
       return;
     }
 
-    if (items.length > 0 || companyData.companyName) {
+    if (
+      type === "quote" &&
+      (saved?.status === "deposit" || saved?.status === "approved")
+    ) {
+      modal.warning(
+        "The customer already approved this quotation. Saving it again clears the approval, so they need to approve the new version.",
+        () => save(status),
+        { title: "Change an approved quotation?", confirmText: "Save anyway" },
+      );
+    } else {
+      save(status);
+    }
+  };
+
+  const handleLoadInvoice = (chosen) => {
+    // Check if we're loading a different invoice
+    if (chosen.invoiceNumber === loadedInvoiceRef.current) {
+      toast.info(`${chosen.invoiceNumber} is already open`);
+      return;
+    }
+
+    if (hasUnsavedWork) {
       modal.warning(
         "It will replace what you have typed. Save it first if you want to keep it.",
         () => {
-          loadInvoiceForEdit(invoice.invoiceNumber);
+          loadInvoiceForEdit(chosen.invoiceNumber);
         },
         {
-          title: "Open this invoice?",
-          confirmText: "Open invoice",
+          title: `Open ${chosen.invoiceNumber}?`,
+          confirmText: "Open",
         },
       );
     } else {
-      loadInvoiceForEdit(invoice.invoiceNumber);
+      loadInvoiceForEdit(chosen.invoiceNumber);
     }
   };
 
@@ -217,22 +264,25 @@ function App() {
         customerEmail: "",
       });
       setItems([]);
+      // The rate of the last one must not carry over to the next.
+      setVatRate(DEFAULT_VAT_RATE);
       setDiscount(0);
-      setInvoiceNumber(generateInvoiceNumber());
+      setDeposit(null);
+      setInvoiceNumber(withPrefix(generateInvoiceNumber(), type));
       setIsEditMode(false);
       loadedInvoiceRef.current = null; // Reset the loaded invoice ref
       clearCurrentInvoice();
       if (showConfirm) {
-        toast.success("New invoice started");
+        toast.success(`New ${typeName} started`);
       }
     };
 
-    if (showConfirm && (items.length > 0 || companyData.companyName)) {
+    if (showConfirm && hasUnsavedWork) {
       modal.warning(
         "This clears what you have typed. Save it first if you want to keep it.",
         doReset,
         {
-          title: "Start a new invoice?",
+          title: `Start a new ${typeName}?`,
           confirmText: "Start new",
         },
       );
@@ -245,6 +295,8 @@ function App() {
     <div className={`workspace ${isHistoryOpen ? "has-history" : ""}`}>
       {isHistoryOpen && (
         <InvoiceHistory
+          type={listType}
+          onChangeType={setListType}
           openInvoiceNumber={isEditMode ? invoiceNumber : null}
           onLoadInvoice={handleLoadInvoice}
           onClose={() => setIsHistoryOpen(false)}
@@ -254,9 +306,11 @@ function App() {
       <main className="editor">
         <header className="editor-header">
           <div>
-            <h1>{isEditMode ? "Edit invoice" : "New invoice"}</h1>
+            <h1>
+              {isEditMode ? "Edit" : "New"} {typeName}
+            </h1>
             <p>
-              {invoiceNumber}, {invoiceDate}
+              {invoiceNumber}, {invoice.invoiceDate}
             </p>
           </div>
           <div className="editor-tools">
@@ -266,7 +320,7 @@ function App() {
                 className="pill"
                 onClick={() => setIsHistoryOpen(true)}
               >
-                <Icon name="list" /> Invoices
+                <Icon name="list" /> Saved
                 {invoices.length > 0 && ` (${invoices.length})`}
               </button>
             )}
@@ -282,14 +336,14 @@ function App() {
             <button
               type="button"
               className="pill"
-              onClick={() => handleSaveInvoice("draft")}
+              onClick={() => handleSave("draft")}
             >
               Save draft
             </button>
             <button
               type="button"
               className="pill is-main"
-              onClick={() => handleSaveInvoice("sent")}
+              onClick={() => handleSave(type === "quote" ? "waiting" : "sent")}
             >
               Save as sent
             </button>
@@ -299,6 +353,14 @@ function App() {
         <div className="editor-body">
           <div className="editor-columns">
             <div className="editor-form">
+              {!isEditMode && (
+                <Choice
+                  label="What to make"
+                  options={TYPE_NAMES}
+                  value={type}
+                  onChange={handleChangeType}
+                />
+              )}
               <CompanyInfo
                 companyData={companyData}
                 setCompanyData={setCompanyData}
@@ -318,17 +380,13 @@ function App() {
                 discount={discount}
                 setDiscount={setDiscount}
               />
+              {type === "quote" && (
+                <DepositForm deposit={deposit} setDeposit={setDeposit} />
+              )}
               <APIDemo />
             </div>
 
-            <InvoicePreview
-              companyData={companyData}
-              items={items}
-              vatRate={vatRate}
-              discount={discount}
-              invoiceNumber={invoiceNumber}
-              invoiceDate={invoiceDate}
-            />
+            <InvoicePreview invoice={invoice} />
           </div>
         </div>
       </main>

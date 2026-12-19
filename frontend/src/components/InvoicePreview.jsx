@@ -1,30 +1,19 @@
 import React, { useState } from "react";
-import {
-  calculateSubtotal,
-  calculateVAT,
-  calculateTotal,
-  formatCurrency,
-} from "../utils/calculations";
+import { formatCurrency } from "../utils/calculations";
+import { TYPE_NAMES, describeDocument, getType } from "../utils/documents";
 import { downloadInvoicePdf } from "../utils/invoicePdf";
 import { useToast } from "../context/ToastContext";
 import Icon from "./Icon";
 import "./InvoicePreview.css";
 
-// The invoice as the customer will see it, filling in as the form is typed.
-function InvoicePreview({
-  companyData,
-  items,
-  vatRate,
-  discount,
-  invoiceNumber,
-  invoiceDate,
-}) {
+// The quotation or invoice as the customer will see it, filling in as the form
+// is typed.
+function InvoicePreview({ invoice }) {
   const toast = useToast();
   const [isMakingPdf, setIsMakingPdf] = useState(false);
 
-  const subtotal = calculateSubtotal(items);
-  const vatAmount = calculateVAT(subtotal, vatRate);
-  const total = calculateTotal(subtotal, vatAmount, discount);
+  const { companyData, items, invoiceNumber, invoiceDate } = invoice;
+  const details = describeDocument(invoice);
 
   const missing = [
     !companyData.companyName && "your company name",
@@ -36,17 +25,7 @@ function InvoicePreview({
   const handleDownloadPdf = async () => {
     setIsMakingPdf(true);
     try {
-      await downloadInvoicePdf({
-        companyData,
-        items,
-        vatRate,
-        discount,
-        subtotal,
-        vatAmount,
-        total,
-        invoiceNumber,
-        invoiceDate,
-      });
+      await downloadInvoicePdf(invoice);
       toast.success(`${invoiceNumber}.pdf downloaded`);
     } catch (error) {
       console.error("Error generating PDF:", error);
@@ -57,18 +36,7 @@ function InvoicePreview({
   };
 
   const handleDownloadJson = () => {
-    const data = {
-      invoiceNumber,
-      invoiceDate,
-      currency: "ZAR",
-      company: companyData,
-      items,
-      vatRate,
-      discount,
-      subtotal,
-      vatAmount,
-      total,
-    };
+    const data = { ...invoice, currency: "ZAR" };
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
     );
@@ -87,7 +55,10 @@ function InvoicePreview({
   ].filter(Boolean);
 
   return (
-    <section className="preview-panel" aria-label="Invoice preview">
+    <section
+      className="preview-panel"
+      aria-label={`${TYPE_NAMES[getType(invoice)]} preview`}
+    >
       <div className="preview-actions">
         <button
           type="button"
@@ -133,14 +104,15 @@ function InvoicePreview({
             ))}
           </div>
           <div className="paper-number">
-            <strong>Tax invoice</strong>
+            <strong>{details.title}</strong>
             <p>{invoiceNumber}</p>
             <p>{invoiceDate}</p>
+            {details.reference && <p>{details.reference}</p>}
           </div>
         </header>
 
         <div className="paper-customer">
-          <small>Bill to</small>
+          <small>{details.customerLabel}</small>
           <strong className={companyData.customerName ? "" : "is-empty"}>
             {companyData.customerName || "Your customer"}
           </strong>
@@ -166,30 +138,25 @@ function InvoicePreview({
         </ul>
 
         <dl>
-          <div>
-            <dt>Subtotal</dt>
-            <dd>{formatCurrency(subtotal)}</dd>
-          </div>
-          <div>
-            <dt>VAT at {vatRate}%</dt>
-            <dd>{formatCurrency(vatAmount)}</dd>
-          </div>
-          {discount > 0 && (
-            <div>
-              <dt>Discount</dt>
-              <dd>-{formatCurrency(discount)}</dd>
+          {details.rows.map(([label, amount]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{amount}</dd>
             </div>
-          )}
+          ))}
           <div className="paper-total">
-            <dt>Total</dt>
-            <dd>{formatCurrency(total)}</dd>
+            <dt>{details.total[0]}</dt>
+            <dd>{details.total[1]}</dd>
           </div>
+          {details.rowsAfterTotal.map(([label, amount]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{amount}</dd>
+            </div>
+          ))}
         </dl>
 
-        <p className="paper-terms">
-          Payment is due within 30 days. Please use the invoice number as your
-          reference.
-        </p>
+        <p className="paper-terms">{details.terms}</p>
       </div>
     </section>
   );

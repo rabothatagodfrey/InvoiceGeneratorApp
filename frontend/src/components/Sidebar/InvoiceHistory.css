@@ -6,12 +6,6 @@
   padding: 28px 16px 24px 24px;
 }
 
-.history h2 {
-  font-size: 1.3rem;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-
 .history ul {
   display: grid;
   gap: 10px;
@@ -31,6 +25,19 @@
 
 .history > .history-row {
   align-items: center;
+}
+
+.history-row .choice {
+  flex: 1;
+}
+
+.history-row .choice button {
+  padding: 8px;
+  font-size: 0.95rem;
+}
+
+.history-row.is-wrapping {
+  flex-wrap: wrap;
 }
 
 .history-unpaid {
@@ -158,16 +165,24 @@
   cursor: pointer;
 }
 
-.history-status.is-sent {
+.history-status:is(.is-sent, .is-waiting) {
   background-color: #d7e3ff;
 }
 
-.history-status.is-paid {
+.history-status:is(.is-paid, .is-approved) {
   background-color: #c9f0e3;
 }
 
-.history-status.is-overdue {
+.history-status.is-deposit {
+  background-color: #ffe9b0;
+}
+
+.history-status:is(.is-overdue, .is-declined) {
   background-color: #ffd9d6;
+}
+
+.history-next {
+  padding: 9px 16px;
 }
 
 .history-actions {

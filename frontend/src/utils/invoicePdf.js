@@ -1,4 +1,5 @@
 import { formatCurrency } from "./calculations";
+import { describeDocument } from "./documents";
 
 const BLUE = [36, 87, 230];
 const INK = [27, 35, 51];
@@ -12,20 +13,13 @@ const BOTTOM = 262;
 
 // The fonts built into a PDF have no narrow space, which some browsers put in
 // amounts.
-const money = (amount) => formatCurrency(amount).replace(/\s/g, " ");
+const plain = (text) => text.replace(/\s/g, " ");
+const money = (amount) => plain(formatCurrency(amount));
 
-// Saves the invoice as an A4 PDF, laid out like the one on screen.
-export const downloadInvoicePdf = async ({
-  companyData,
-  items,
-  vatRate,
-  discount,
-  subtotal,
-  vatAmount,
-  total,
-  invoiceNumber,
-  invoiceDate,
-}) => {
+// Saves a quotation or invoice as an A4 PDF, laid out like the one on screen.
+export const downloadInvoicePdf = async (invoice) => {
+  const { companyData, items, invoiceNumber, invoiceDate } = invoice;
+  const details = describeDocument(invoice);
   // Loaded only when needed, because it is large.
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF("p", "mm", "a4");
@@ -57,7 +51,7 @@ export const downloadInvoicePdf = async ({
   };
 
   // Sender on the left, invoice details on the right
-  write("Tax invoice", right, y, {
+  write(details.title, right, y, {
     size: 22,
     bold: true,
     color: BLUE,
@@ -66,7 +60,10 @@ export const downloadInvoicePdf = async ({
   write(invoiceNumber, right, y + 8, { color: MUTED, align: "right" });
   write(invoiceDate, right, y + 14, { color: MUTED, align: "right" });
 
-  const headerBottom = y + 14;
+  if (details.reference)
+    write(details.reference, right, y + 20, { color: MUTED, align: "right" });
+
+  const headerBottom = y + (details.reference ? 20 : 14);
   const name = wrap(companyData.companyName, 100, 16, true);
   write(name, MARGIN, y, { size: 16, bold: true });
   y += name.length * 7;
@@ -96,7 +93,7 @@ export const downloadInvoicePdf = async ({
     4,
     "F",
   );
-  write("Bill to", MARGIN + 7, y + 8, { size: 9, color: MUTED });
+  write(details.customerLabel, MARGIN + 7, y + 8, { size: 9, color: MUTED });
   write(customer, MARGIN + 7, y + 15, { size: 13, bold: true });
   if (companyData.customerEmail) {
     write(companyData.customerEmail, MARGIN + 7, y + customerHeight, {
@@ -139,35 +136,36 @@ export const downloadInvoicePdf = async ({
   });
 
   // Totals
-  makeRoom(46);
+  const rowCount = details.rows.length + details.rowsAfterTotal.length;
+  makeRoom(24 + rowCount * 7);
   y += 4;
   const left = right - 80;
-  const addRow = (label, amount) => {
+  const addRow = ([label, amount]) => {
     write(label, left + 6, y, { color: MUTED });
-    write(amount, right - 6, y, { align: "right" });
+    write(plain(amount), right - 6, y, { align: "right" });
     y += 7;
   };
-  addRow("Subtotal", money(subtotal));
-  addRow(`VAT at ${vatRate}%`, money(vatAmount));
-  if (discount > 0) addRow("Discount", `-${money(discount)}`);
+  details.rows.forEach(addRow);
 
   pdf.setFillColor(...BLUE);
   pdf.roundedRect(left, y - 2, right - left, 14, 4, 4, "F");
   const white = [255, 255, 255];
-  write("Total", left + 6, y + 7, { size: 12, bold: true, color: white });
-  write(money(total), right - 6, y + 7, {
+  write(details.total[0], left + 6, y + 7, {
+    size: 12,
+    bold: true,
+    color: white,
+  });
+  write(plain(details.total[1]), right - 6, y + 7, {
     size: 13,
     bold: true,
     color: white,
     align: "right",
   });
 
-  write(
-    "Payment is due within 30 days. Please use the invoice number as your reference.",
-    MARGIN,
-    278,
-    { size: 9, color: MUTED },
-  );
+  y += 19;
+  details.rowsAfterTotal.forEach(addRow);
+
+  write(details.terms, MARGIN, 278, { size: 9, color: MUTED });
 
   pdf.save(`${invoiceNumber}.pdf`);
 };

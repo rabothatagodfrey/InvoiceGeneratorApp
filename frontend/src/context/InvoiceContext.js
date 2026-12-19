@@ -7,6 +7,7 @@ import React, {
   useCallback,
 } from "react";
 import * as invoiceStorage from "../services/invoiceStorage";
+import { getType } from "../utils/documents";
 
 const InvoiceContext = createContext(null);
 
@@ -119,8 +120,19 @@ export const InvoiceProvider = ({ children }) => {
     setCurrentInvoice(null);
   }, []);
 
-  const getFilteredInvoices = useCallback(() => {
-    let filtered = invoices;
+  const createInvoiceFromQuote = useCallback(
+    (quoteNumber) => {
+      const result = invoiceStorage.createInvoiceFromQuote(quoteNumber);
+      if (result.success) {
+        loadInvoices();
+      }
+      return result;
+    },
+    [loadInvoices]
+  );
+
+  const getFilteredInvoices = useCallback((type) => {
+    let filtered = invoices.filter((inv) => getType(inv) === type);
 
     // Apply status filter
     if (filter !== "all") {
@@ -145,15 +157,6 @@ export const InvoiceProvider = ({ children }) => {
     return invoiceStorage.getInvoiceStats();
   }, []);
 
-  // Status transition helpers
-  const isValidStatusTransition = useCallback((currentStatus, newStatus) => {
-    return invoiceStorage.isValidTransition(currentStatus, newStatus);
-  }, []);
-
-  const getAllowedStatusTransitions = useCallback((currentStatus) => {
-    return invoiceStorage.getAllowedTransitions(currentStatus);
-  }, []);
-
   const value = {
     invoices,
     currentInvoice,
@@ -167,6 +170,7 @@ export const InvoiceProvider = ({ children }) => {
     deleteInvoice,
     updateStatus,
     updateDueDate,
+    createInvoiceFromQuote,
     loadInvoiceForEdit,
     clearCurrentInvoice,
     getFilteredInvoices,
@@ -178,9 +182,7 @@ export const InvoiceProvider = ({ children }) => {
     calculateDaysOverdue: invoiceStorage.calculateDaysOverdue,
     calculateDaysUntilDue: invoiceStorage.calculateDaysUntilDue,
     getTimeElapsed: invoiceStorage.getTimeElapsed,
-    // Status transition helpers
-    isValidStatusTransition,
-    getAllowedStatusTransitions,
+    getAllowedStatusTransitions: invoiceStorage.getAllowedTransitions,
   };
 
   return (

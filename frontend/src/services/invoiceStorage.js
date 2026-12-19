@@ -1,4 +1,6 @@
 // src/services/invoiceStorage.js
+import { generateInvoiceNumber } from "../utils/calculations";
+import { getToday, getType } from "../utils/documents";
 
 const STORAGE_KEY = "invoice_history";
 
@@ -129,40 +131,33 @@ export const saveInvoice = (invoice) => {
 
     const now = new Date().toISOString();
 
-    let invoiceWithMeta = {
+    // Saving again keeps what the form does not hold, such as a changed due
+    // date or the deposit that was paid.
+    const existing = invoices[existingIndex];
+    const status = invoice.status || "draft";
+    const invoiceWithMeta = {
+      createdAt: now,
+      ...existing,
       ...invoice,
-      id: invoice.id || Date.now().toString(),
-      createdAt: invoice.createdAt || now,
+      id: existing?.id || invoice.id || Date.now().toString(),
+      status,
       updatedAt: now,
-      status: invoice.status || "draft",
-      // Date tracking fields
-      dueDate: invoice.dueDate || getDefaultDueDate(),
-      sentAt: invoice.sentAt || null,
-      paidAt: invoice.paidAt || null,
-      overdueAt: invoice.overdueAt || null,
-      daysOverdue: 0,
     };
 
-    // Set sentAt if status is sent
-    if (invoice.status === "sent" && !invoice.sentAt) {
-      invoiceWithMeta.sentAt = now;
+    if (getType(invoice) === "quote") {
+      // The customer has not agreed to this version yet.
+      Object.assign(invoiceWithMeta, getQuoteDates(existing, status));
+    } else {
+      Object.assign(invoiceWithMeta, {
+        dueDate: invoiceWithMeta.dueDate || getDefaultDueDate(),
+        sentAt: invoiceWithMeta.sentAt || (status === "sent" ? now : null),
+        paidAt: invoiceWithMeta.paidAt || (status === "paid" ? now : null),
+        overdueAt: invoiceWithMeta.overdueAt || null,
+        daysOverdue: 0,
+      });
     }
 
-    // Set paidAt if status is paid
-    if (invoice.status === "paid" && !invoice.paidAt) {
-      invoiceWithMeta.paidAt = now;
-    }
-
-    if (existingIndex >= 0) {
-      // Preserve original dates when updating
-      const existing = invoices[existingIndex];
-      invoiceWithMeta = {
-        ...invoiceWithMeta,
-        createdAt: existing.createdAt,
-        sentAt: existing.sentAt || invoiceWithMeta.sentAt,
-        paidAt: existing.paidAt || invoiceWithMeta.paidAt,
-        overdueAt: existing.overdueAt || invoiceWithMeta.overdueAt,
-      };
+    if (existing) {
       invoices[existingIndex] = invoiceWithMeta;
     } else {
       invoices.unshift(invoiceWithMeta);
@@ -227,9 +222,6 @@ export const deleteInvoice = (invoiceNumber) => {
 };
 
 /**
- * Update invoice status with date tracking
- */
-/**
  * Valid status transitions
  * - draft: can go to sent, paid
  * - sent: can go to draft, paid, overdue
@@ -244,16 +236,45 @@ export const STATUS_TRANSITIONS = {
 };
 
 /**
+ * A sent quotation waits for approval. If it needs a deposit it then waits for
+ * that too, and only then is it approved. Each step can be undone.
+ */
+export const getAllowedTransitions = (document) => {
+  const { status, deposit } = document;
+  if (getType(document) !== "quote") return STATUS_TRANSITIONS[status] || [];
+
+  const transitions = {
+    draft: ["waiting"],
+    waiting: [deposit ? "deposit" : "approved", "declined", "draft"],
+    deposit: ["approved", "declined", "waiting"],
+    approved: ["waiting"],
+    declined: ["waiting"],
+  };
+  return transitions[status] || [];
+};
+
+// The dates a quotation holds after it moves to a status.
+const getQuoteDates = (quote, status) => {
+  const now = new Date().toISOString();
+  const isAgreed = status === "deposit" || status === "approved";
+  return {
+    sentAt: status === "draft" ? null : quote?.sentAt || now,
+    approvedAt: isAgreed ? quote?.approvedAt || now : null,
+    depositPaidAt: status === "approved" && quote?.deposit ? now : null,
+    declinedAt: status === "declined" ? now : null,
+  };
+};
+
+/**
  * Check if a status transition is valid
  */
-export const isValidTransition = (currentStatus, newStatus) => {
+const isValidTransition = (document, newStatus) => {
+  const currentStatus = document.status;
   if (currentStatus === newStatus) {
-    return { valid: false, reason: "Invoice is already in this status" };
+    return { valid: false, reason: "It already has this status" };
   }
 
-  const allowedTransitions = STATUS_TRANSITIONS[currentStatus] || [];
-
-  if (!allowedTransitions.includes(newStatus)) {
+  if (!getAllowedTransitions(document).includes(newStatus)) {
     const reasons = {
       "paid-sent": "A paid invoice cannot be marked as sent",
       "paid-overdue": "A paid invoice cannot be marked as overdue",
@@ -273,13 +294,6 @@ export const isValidTransition = (currentStatus, newStatus) => {
 };
 
 /**
- * Get allowed status transitions for a given status
- */
-export const getAllowedTransitions = (currentStatus) => {
-  return STATUS_TRANSITIONS[currentStatus] || [];
-};
-
-/**
  * Update invoice status with date tracking and transition validation
  */
 export const updateInvoiceStatus = (invoiceNumber, newStatus) => {
@@ -294,10 +308,9 @@ export const updateInvoiceStatus = (invoiceNumber, newStatus) => {
     }
 
     const invoice = invoices[index];
-    const currentStatus = invoice.status;
 
     // Validate transition
-    const validation = isValidTransition(currentStatus, newStatus);
+    const validation = isValidTransition(invoice, newStatus);
     if (!validation.valid) {
       return { success: false, error: validation.reason };
     }
@@ -309,8 +322,12 @@ export const updateInvoiceStatus = (invoiceNumber, newStatus) => {
       updatedAt: now,
     };
 
+    if (getType(invoice) === "quote") {
+      Object.assign(updates, getQuoteDates(invoice, newStatus));
+    }
+
     // Track status change timestamps
-    switch (newStatus) {
+    switch (getType(invoice) === "invoice" && newStatus) {
       case "sent":
         if (!invoice.sentAt) {
           updates.sentAt = now;
@@ -355,6 +372,41 @@ export const updateInvoiceStatus = (invoiceNumber, newStatus) => {
     console.error("Error updating invoice status:", error);
     return { success: false, error: error.message };
   }
+};
+
+/**
+ * Create an invoice from an approved quotation, less the deposit already paid
+ */
+export const createInvoiceFromQuote = (quoteNumber) => {
+  const quote = getInvoiceById(quoteNumber);
+  if (quote?.status !== "approved") {
+    return { success: false, error: "The quotation is not approved yet" };
+  }
+
+  let invoiceNumber = generateInvoiceNumber();
+  while (getInvoiceById(invoiceNumber)) invoiceNumber = generateInvoiceNumber();
+
+  const { companyData, items, vatRate, discount } = quote;
+  const { subtotal, vatAmount, total } = quote;
+  const result = saveInvoice({
+    type: "invoice",
+    invoiceNumber,
+    invoiceDate: getToday(),
+    quoteNumber,
+    companyData,
+    items,
+    vatRate,
+    discount,
+    subtotal,
+    vatAmount,
+    total,
+    depositPaid: quote.depositPaidAt ? quote.depositAmount : 0,
+    status: "draft",
+  });
+  if (result.success) {
+    updateInvoice(quoteNumber, { createdInvoiceNumber: invoiceNumber });
+  }
+  return result;
 };
 
 /**
