@@ -8,10 +8,11 @@ const ACCOUNT_TYPES = [
   { value: "company", label: "Company" },
 ];
 
-const SignUpForm = ({ accountType, onChangeType }) => {
+const SignUpForm = ({ initialType }) => {
   const { signUp } = useAuth();
   const form = useForm(
     {
+      accountType: initialType,
       companyName: "",
       registrationNumber: "",
       ownerName: "",
@@ -19,9 +20,9 @@ const SignUpForm = ({ accountType, onChangeType }) => {
       password: "",
       confirmPassword: "",
     },
-    (values) => signUp({ ...values, accountType }),
+    signUp
   );
-  const isCompany = accountType === "company";
+  const isCompany = form.values.accountType === "company";
 
   return (
     <form onSubmit={form.handleSubmit}>
@@ -33,8 +34,10 @@ const SignUpForm = ({ accountType, onChangeType }) => {
               type="radio"
               name="accountType"
               value={value}
-              checked={accountType === value}
-              onChange={() => onChangeType(value)}
+              checked={form.values.accountType === value}
+              onChange={() =>
+                form.setValues((prev) => ({ ...prev, accountType: value }))
+              }
             />
             <span>{label}</span>
           </label>

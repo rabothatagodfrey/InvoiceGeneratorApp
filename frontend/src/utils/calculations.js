@@ -13,10 +13,10 @@ export const calculateTotal = (subtotal, vat, discount = 0) => {
   return subtotal + vat - discount;
 };
 
-export const formatCurrency = (amount, currency = "ZAR") => {
+export const formatCurrency = (amount) => {
   return new Intl.NumberFormat("en-ZA", {
     style: "currency",
-    currency,
+    currency: "ZAR",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);

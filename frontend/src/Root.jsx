@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import App from "./App";
 import AccountBar from "./components/AccountBar";
-import AuthLayout from "./components/Auth/AuthLayout";
 import ChoosePassword from "./components/Auth/ChoosePassword";
 import TeamSettings from "./components/Team/TeamSettings";
 import { useAuth } from "./context/AuthContext";
@@ -37,14 +36,15 @@ const Root = () => {
 
   if (loadError) {
     return (
-      <AuthLayout title="Something is not running">
-        <p className="auth-intro" role="alert">
-          {loadError}
-        </p>
-        <button className="auth-submit" onClick={loadUser}>
-          Try again
-        </button>
-      </AuthLayout>
+      <main className="auth-page">
+        <div className="auth-card" role="alert">
+          <h1>Something is not running</h1>
+          <p className="auth-intro">{loadError}</p>
+          <button className="auth-submit" onClick={loadUser}>
+            Try again
+          </button>
+        </div>
+      </main>
     );
   }
 
