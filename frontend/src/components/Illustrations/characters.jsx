@@ -1,6 +1,5 @@
-// The drawings used before sign-in. Each is an SVG group placed at x, y, so a
-// scene can combine several. They are decoration: scenes hide them from
-// screen readers.
+// The drawing used on the sign-in and sign-up pages. It is decoration, so the
+// page hides it from screen readers.
 import React from "react";
 import "./Illustrations.css";
 
@@ -46,103 +45,5 @@ export const InvoiceSheet = (props) => (
     <rect x="28" y="140" width="84" height="10" rx="5" fill="#a9c3ff" />
     <rect x="28" y="160" width="60" height="10" rx="5" fill="#a9c3ff" />
     <rect x="104" y="182" width="52" height="18" rx="9" fill="#ffc043" />
-  </Placed>
-);
-
-// 100 x 100.
-export const RandCoin = (props) => (
-  <Placed {...props}>
-    <circle cx="50" cy="50" r="50" fill="#ffc043" />
-    <circle cx="50" cy="50" r="38" fill="#ffd67d" />
-    <path
-      d="M39 70 V32 h13 a11 11 0 0 1 0 22 H39 M52 54 L64 70"
-      fill="none"
-      stroke="#a86500"
-      strokeWidth="8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Placed>
-);
-
-// 120 x 150.
-export const Calculator = (props) => (
-  <Placed {...props}>
-    <rect width="120" height="150" rx="22" fill="#17b59a" />
-    <rect x="16" y="16" width="88" height="46" rx="12" fill="#0c6f60" />
-    <Eyes x={60} y={39} gap={34} size={9} />
-    {[0, 1, 2].map((column) =>
-      [0, 1].map((row) => (
-        <rect
-          key={`${column}-${row}`}
-          x={16 + column * 32}
-          y={78 + row * 30}
-          width="24"
-          height="22"
-          rx="8"
-          fill={column === 2 ? "#ffc043" : "#b5efe3"}
-        />
-      )),
-    )}
-  </Placed>
-);
-
-// A loaded pickup truck. 290 x 165.
-export const Bakkie = (props) => (
-  <Placed {...props}>
-    <rect x="24" y="22" width="62" height="56" rx="8" fill="#ffc043" />
-    <rect x="50" y="22" width="10" height="56" fill="#a86500" opacity="0.35" />
-    <rect x="80" y="42" width="46" height="36" rx="8" fill="#b7a3ff" />
-    <path
-      d="M132 78 V24 a14 14 0 0 1 14 -14 h44 a20 20 0 0 1 17 9 l31 49 34 9 a16 16 0 0 1 12 15 v30 a12 12 0 0 1 -12 12 H18 a12 12 0 0 1 -12 -12 V84 a8 8 0 0 1 8 -8 Z"
-      fill="#ff7597"
-    />
-    <path d="M150 28 h34 a10 10 0 0 1 9 5 l20 34 h-63 Z" fill="#e2f0ff" />
-    <Eyes x={178} y={50} gap={22} size={8} />
-    <rect x="146" y="84" width="22" height="7" rx="3.5" fill="#c23d62" />
-    <circle cx="270" cy="92" r="9" fill="#ffe29a" />
-    {[66, 222].map((cx) => (
-      <g key={cx}>
-        <circle cx={cx} cy="134" r="29" fill={INK} />
-        <circle cx={cx} cy="134" r="12" fill="#dde2ec" />
-      </g>
-    ))}
-  </Placed>
-);
-
-// A three-legged cooking pot. 150 x 150.
-export const Potjie = (props) => (
-  <Placed {...props}>
-    <path
-      d="M54 22 q-12 -12 0 -24 M82 22 q-12 -12 0 -24"
-      fill="none"
-      stroke="#c9d0de"
-      strokeWidth="8"
-      strokeLinecap="round"
-    />
-    <path
-      d="M38 118 L28 146 M75 124 V150 M112 118 L122 146"
-      stroke={INK}
-      strokeWidth="13"
-      strokeLinecap="round"
-    />
-    <path
-      d="M14 52 H136 C150 100 118 134 75 134 C32 134 0 100 14 52 Z"
-      fill="#3b4660"
-    />
-    <rect x="6" y="36" width="138" height="20" rx="10" fill={INK} />
-    <Eyes x={75} y={84} gap={40} size={10} />
-    <Smile x={75} y={102} width={20} color="white" />
-  </Placed>
-);
-
-// A wide-toothed comb. 90 x 110.
-export const Comb = (props) => (
-  <Placed {...props}>
-    <rect width="90" height="42" rx="18" fill="#ffc043" />
-    {[4, 22, 40, 58, 76].map((x) => (
-      <rect key={x} x={x} y="24" width="10" height="86" rx="5" fill="#ffc043" />
-    ))}
-    <circle cx="45" cy="20" r="7" fill="#a86500" opacity="0.4" />
   </Placed>
 );
