@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import Icon from "../Icon";
 import "./Modal.css";
 
 const Modal = ({
@@ -35,6 +36,12 @@ const Modal = ({
         aria-labelledby="modal-title"
         aria-describedby="modal-message"
       >
+        {/* With nothing to choose, this is good news and not a question */}
+        {!showCancel && (
+          <span className="modal-done">
+            <Icon name="check" />
+          </span>
+        )}
         <h2 id="modal-title">{title}</h2>
         <p id="modal-message">{message}</p>
         <div className="modal-actions">
@@ -44,6 +51,7 @@ const Modal = ({
             </button>
           )}
           <button
+            autoFocus={!showCancel}
             className={`pill ${type === "danger" ? "is-danger" : "is-main"}`}
             onClick={() => {
               onConfirm();

@@ -20,6 +20,22 @@
   animation: modal-rise 0.4s cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
+.modal-done {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: #0f9f6e;
+  color: white;
+}
+
+.modal-done .icon {
+  width: 26px;
+  height: 26px;
+}
+
 .modal h2 {
   font-size: 1.5rem;
   font-weight: 600;

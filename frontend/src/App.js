@@ -15,6 +15,7 @@ import {
   calculateSubtotal,
   calculateVAT,
   calculateTotal,
+  formatCurrency,
 } from "./utils/calculations";
 import { useToast } from "./context/ToastContext";
 import { useModal } from "./context/ModalContext";
@@ -166,11 +167,14 @@ function App() {
     const result = saveInvoice(invoiceData);
 
     if (result.success) {
-      toast.success(
-        status === "sent"
-          ? `${invoiceNumber} saved and marked as sent`
-          : `${invoiceNumber} saved as a draft`,
-      );
+      modal.openModal({
+        title: "Saved successfully",
+        message: `${invoiceNumber} for ${companyData.customerName}, ${formatCurrency(total)}, is ${
+          status === "sent" ? "saved and marked as sent" : "saved as a draft"
+        }. You can open it again from your invoices.`,
+        confirmText: "Done",
+        showCancel: false,
+      });
       if (!isEditMode) {
         handleReset(false); // Reset without confirmation
       }
