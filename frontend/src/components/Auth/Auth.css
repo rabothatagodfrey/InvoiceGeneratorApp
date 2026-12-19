@@ -115,7 +115,7 @@
   gap: 56px;
   padding: 44px 40px 56px;
   overflow: hidden;
-  background: radial-gradient(circle at 80% 85%, #2f66f5, #143693 65%, #0f2a75);
+  background: var(--deep-blue);
 }
 
 .auth-side > p {

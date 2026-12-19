@@ -1,5 +1,5 @@
 import React from "react";
-import InvoicePreview from "../InvoicePreview/InvoicePreview";
+import TiltedInvoice from "../TiltedInvoice/TiltedInvoice";
 
 const About = () => (
   <section className="landing-section" id="about">
@@ -22,7 +22,7 @@ const About = () => (
         </a>
       </div>
 
-      <InvoicePreview />
+      <TiltedInvoice />
     </div>
   </section>
 );

@@ -6,6 +6,7 @@ import ItemForm from "./components/ItemForm";
 import ItemList from "./components/ItemList";
 import InvoiceSummary from "./components/InvoiceSummary";
 import InvoicePreview from "./components/InvoicePreview";
+import Icon from "./components/Icon";
 import InvoiceHistory from "./components/Sidebar/InvoiceHistory";
 import APIDemo from "./components/APIDemo";
 import {
@@ -19,18 +20,24 @@ import { useToast } from "./context/ToastContext";
 import { useModal } from "./context/ModalContext";
 import { useInvoices } from "./context/InvoiceContext";
 
+// Wide enough to show the invoice list and the editor side by side. App.css
+// uses the same width.
+const WIDE_SCREEN = "(min-width: 1100px)";
+
 function App() {
   const toast = useToast();
   const modal = useModal();
   const {
+    invoices,
     saveInvoice,
     currentInvoice,
     clearCurrentInvoice,
     loadInvoiceForEdit,
   } = useInvoices();
 
-  // Sidebar state
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(
+    () => window.matchMedia(WIDE_SCREEN).matches,
+  );
 
   // Track which invoice we've already loaded to prevent infinite loops
   const loadedInvoiceRef = useRef(null);
@@ -58,7 +65,7 @@ function App() {
         month: "long",
         day: "numeric",
       }),
-    []
+    [],
   );
 
   // Load invoice for editing - FIXED to prevent infinite loop
@@ -78,16 +85,20 @@ function App() {
           companyAddress: "",
           customerName: "",
           customerEmail: "",
-        }
+        },
       );
       setItems(currentInvoice.items || []);
-      setVatRate(currentInvoice.vatRate || DEFAULT_VAT_RATE);
+      // An invoice saved with 0% VAT must stay at 0%.
+      setVatRate(currentInvoice.vatRate ?? DEFAULT_VAT_RATE);
       setDiscount(currentInvoice.discount || 0);
       setInvoiceNumber(currentInvoice.invoiceNumber);
       setIsEditMode(true);
+      // On a small screen the list covers the editor, so get out of the way.
+      if (!window.matchMedia(WIDE_SCREEN).matches) setIsHistoryOpen(false);
+      window.scrollTo({ top: 0, behavior: "instant" });
 
       // Show toast only once
-      toast.info(`Editing invoice ${currentInvoice.invoiceNumber}`);
+      toast.info(`Editing ${currentInvoice.invoiceNumber}`);
     } else if (!currentInvoice) {
       // Reset the ref when there's no current invoice
       loadedInvoiceRef.current = null;
@@ -96,44 +107,42 @@ function App() {
 
   const handleAddItem = (newItem) => {
     setItems((prev) => [...prev, newItem]);
-    toast.success(`"${newItem.name}" added to invoice`);
   };
 
   const handleRemoveItem = (itemId) => {
     const item = items.find((i) => i.id === itemId);
     modal.danger(
-      `Are you sure you want to remove "${item?.name}" from the invoice?`,
+      `"${item?.name}" will be taken off this invoice.`,
       () => {
         setItems((prev) => prev.filter((item) => item.id !== itemId));
-        toast.info("Item removed from invoice");
       },
       {
-        title: "Remove Item",
+        title: "Remove this item?",
         confirmText: "Remove",
-      }
+      },
     );
   };
 
   const handleUpdateItem = (itemId, field, value) => {
     setItems((prev) =>
       prev.map((item) =>
-        item.id === itemId ? { ...item, [field]: value } : item
-      )
+        item.id === itemId ? { ...item, [field]: value } : item,
+      ),
     );
   };
 
   const handleSaveInvoice = (status = "draft") => {
     // Validation
     if (!companyData.companyName) {
-      toast.error("Please enter company name");
+      toast.error("Add your company name first");
       return;
     }
     if (!companyData.customerName) {
-      toast.error("Please enter customer name");
+      toast.error("Add a customer name first");
       return;
     }
     if (items.length === 0) {
-      toast.error("Please add at least one item");
+      toast.error("Add at least one item first");
       return;
     }
 
@@ -157,32 +166,36 @@ function App() {
     const result = saveInvoice(invoiceData);
 
     if (result.success) {
-      toast.success(`Invoice ${invoiceNumber} saved successfully!`);
+      toast.success(
+        status === "sent"
+          ? `${invoiceNumber} saved and marked as sent`
+          : `${invoiceNumber} saved as a draft`,
+      );
       if (!isEditMode) {
         handleReset(false); // Reset without confirmation
       }
     } else {
-      toast.error("Failed to save invoice");
+      toast.error("Could not save the invoice. Please try again.");
     }
   };
 
   const handleLoadInvoice = (invoice) => {
     // Check if we're loading a different invoice
     if (invoice.invoiceNumber === loadedInvoiceRef.current) {
-      toast.info("This invoice is already loaded");
+      toast.info("This invoice is already open");
       return;
     }
 
     if (items.length > 0 || companyData.companyName) {
       modal.warning(
-        "Loading this invoice will replace your current work. Do you want to continue?",
+        "It will replace what you have typed. Save it first if you want to keep it.",
         () => {
           loadInvoiceForEdit(invoice.invoiceNumber);
         },
         {
-          title: "Load Invoice",
-          confirmText: "Yes, Load It",
-        }
+          title: "Open this invoice?",
+          confirmText: "Open invoice",
+        },
       );
     } else {
       loadInvoiceForEdit(invoice.invoiceNumber);
@@ -206,18 +219,18 @@ function App() {
       loadedInvoiceRef.current = null; // Reset the loaded invoice ref
       clearCurrentInvoice();
       if (showConfirm) {
-        toast.success("Started new invoice");
+        toast.success("New invoice started");
       }
     };
 
     if (showConfirm && (items.length > 0 || companyData.companyName)) {
       modal.warning(
-        "This will clear all current invoice data. Do you want to continue?",
+        "This clears what you have typed. Save it first if you want to keep it.",
         doReset,
         {
-          title: "New Invoice",
-          confirmText: "Yes, Start New",
-        }
+          title: "Start a new invoice?",
+          confirmText: "Start new",
+        },
       );
     } else {
       doReset();
@@ -225,84 +238,84 @@ function App() {
   };
 
   return (
-    <div className="app-layout">
-      {/* Sidebar */}
-      <InvoiceHistory
-        onLoadInvoice={handleLoadInvoice}
-        isCollapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
-      />
+    <div className={`workspace ${isHistoryOpen ? "has-history" : ""}`}>
+      {isHistoryOpen && (
+        <InvoiceHistory
+          openInvoiceNumber={isEditMode ? invoiceNumber : null}
+          onLoadInvoice={handleLoadInvoice}
+          onClose={() => setIsHistoryOpen(false)}
+        />
+      )}
 
-      {/* Main Content */}
-      <div className="app-content">
-        <div className="App">
-          <header className="app-header">
-            <div className="header-content">
-              <div className="header-left">
-                <h1>📄 Invoice Generator</h1>
-                <p>Create professional tax invoices in seconds</p>
-              </div>
-              <div className="header-actions">
-                {isEditMode && (
-                  <span className="edit-badge">
-                    ✏️ Editing: {invoiceNumber}
-                  </span>
-                )}
-                <button
-                  className="header-btn btn-secondary"
-                  onClick={() => handleReset(true)}
-                >
-                  🔄 New Invoice
-                </button>
-                <button
-                  className="header-btn btn-save"
-                  onClick={() => handleSaveInvoice("draft")}
-                >
-                  💾 Save Draft
-                </button>
-                <button
-                  className="header-btn btn-primary"
-                  onClick={() => handleSaveInvoice("sent")}
-                >
-                  📤 Save & Send
-                </button>
-              </div>
-            </div>
-          </header>
+      <main className="editor">
+        <header className="editor-header">
+          <div>
+            <h1>{isEditMode ? "Edit invoice" : "New invoice"}</h1>
+            <p>
+              {invoiceNumber}, {invoiceDate}
+            </p>
+          </div>
+          <div className="editor-tools">
+            {!isHistoryOpen && (
+              <button
+                type="button"
+                className="pill"
+                onClick={() => setIsHistoryOpen(true)}
+              >
+                <Icon name="list" /> Invoices
+                {invoices.length > 0 && ` (${invoices.length})`}
+              </button>
+            )}
+            <button
+              type="button"
+              className="pill"
+              onClick={() => handleReset(true)}
+            >
+              <Icon name="plus" /> New
+            </button>
+          </div>
+          <div className="editor-save">
+            <button
+              type="button"
+              className="pill"
+              onClick={() => handleSaveInvoice("draft")}
+            >
+              Save draft
+            </button>
+            <button
+              type="button"
+              className="pill is-main"
+              onClick={() => handleSaveInvoice("sent")}
+            >
+              Save as sent
+            </button>
+          </div>
+        </header>
 
-          <main className="app-main">
-            <div className="invoice-meta">
-              <span>
-                <strong>Invoice #:</strong> {invoiceNumber}
-              </span>
-              <span>
-                <strong>Date:</strong> {invoiceDate}
-              </span>
-              <span className="currency-badge">🇿🇦 ZAR</span>
-            </div>
-
-            <CompanyInfo
-              companyData={companyData}
-              setCompanyData={setCompanyData}
-            />
-
-            <section className="items-section">
-              <h2>📦 Invoice Items</h2>
-              <ItemForm onAddItem={handleAddItem} />
-              <ItemList
-                items={items}
-                onRemoveItem={handleRemoveItem}
-                onUpdateItem={handleUpdateItem}
+        <div className="editor-body">
+          <div className="editor-columns">
+            <div className="editor-form">
+              <CompanyInfo
+                companyData={companyData}
+                setCompanyData={setCompanyData}
               />
-            </section>
-
-            <InvoiceSummary
-              items={items}
-              vatRate={vatRate}
-              setVatRate={setVatRate}
-              discount={discount}
-              setDiscount={setDiscount}
-            />
+              <section className="editor-card">
+                <h2>Items</h2>
+                <ItemList
+                  items={items}
+                  onRemoveItem={handleRemoveItem}
+                  onUpdateItem={handleUpdateItem}
+                />
+                <ItemForm onAddItem={handleAddItem} />
+              </section>
+              <InvoiceSummary
+                vatRate={vatRate}
+                setVatRate={setVatRate}
+                discount={discount}
+                setDiscount={setDiscount}
+              />
+              <APIDemo />
+            </div>
 
             <InvoicePreview
               companyData={companyData}
@@ -312,16 +325,9 @@ function App() {
               invoiceNumber={invoiceNumber}
               invoiceDate={invoiceDate}
             />
-
-            <APIDemo />
-          </main>
-
-          <footer className="app-footer">
-            <p>Built with ❤️ by Godfrey | Ready for API Integration</p>
-            <p className="footer-note">Current South African VAT (15%)</p>
-          </footer>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -1,19 +1,35 @@
-/* Shared by the pages before sign-in. */
+/* Colours, type and buttons shared by every page. */
 :root {
   --ink: #1b2333;
   --muted: #586174;
   --line: #dde2ec;
+  --page: #f1f5fe;
   --blue: #2457e6;
   --blue-dark: #1a43ba;
+  --red: #b42318;
   --tint-blue: #edf2ff;
   --tint-yellow: #fff5dc;
   --tint-pink: #ffeef3;
   --tint-teal: #e4f8f3;
+  --deep-blue: radial-gradient(
+    circle at 80% 85%,
+    #2f66f5,
+    #143693 65%,
+    #0f2a75
+  );
   --brand-font: "Figtree Variable", "Segoe UI", sans-serif;
 }
 
+.icon {
+  width: 20px;
+  height: 20px;
+}
+
 .pill {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 13px 24px;
   border: none;
   border-radius: 999px;
@@ -24,7 +40,9 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.15s, background 0.15s;
+  transition:
+    transform 0.15s,
+    background 0.15s;
 }
 
 .pill:hover {
@@ -35,6 +53,12 @@
   transform: scale(0.96);
 }
 
+.pill .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
 .pill.is-main {
   background: var(--blue);
   color: white;
@@ -42,4 +66,80 @@
 
 .pill.is-main:hover {
   background: var(--blue-dark);
+}
+
+.pill.is-danger {
+  background: #d92d20;
+  color: white;
+}
+
+.pill.is-danger:hover {
+  background: var(--red);
+}
+
+.pill.is-quiet {
+  background: transparent;
+  color: var(--muted);
+}
+
+.pill.is-quiet:hover {
+  background: rgba(27, 35, 51, 0.07);
+  color: var(--ink);
+}
+
+/* On a deep blue panel */
+.pill.is-white {
+  background: white;
+}
+
+.pill.is-white:hover {
+  background: var(--tint-blue);
+}
+
+.pill.is-clear {
+  background: rgba(255, 255, 255, 0.16);
+  color: white;
+}
+
+.pill.is-clear:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.pill:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
+/* A round button holding one icon */
+.icon-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.icon-button:hover {
+  background: rgba(27, 35, 51, 0.07);
+  color: var(--ink);
+}
+
+.icon-button.is-danger:hover {
+  background: #fdeceb;
+  color: var(--red);
+}
+
+:is(.workspace, .account-bar, .team-page, .modal, .toast)
+  :is(button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
 }

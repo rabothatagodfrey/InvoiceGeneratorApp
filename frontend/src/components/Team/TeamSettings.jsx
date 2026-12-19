@@ -48,20 +48,20 @@ const TeamSettings = ({ onClose }) => {
       async () => {
         try {
           await showHandover(
-            await apiRequest("POST", `/team/${member.id}/reset-password`)
+            await apiRequest("POST", `/team/${member.id}/reset-password`),
           );
         } catch (error) {
           toast.error(error.message);
         }
       },
-      { title: "Reset Password", confirmText: "Reset password" }
+      { title: "Reset this password?", confirmText: "Reset password" },
     );
   };
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(
-        `Username: ${handover.login}\nTemporary password: ${handover.password}`
+        `Username: ${handover.login}\nTemporary password: ${handover.password}`,
       );
       toast.success("Sign-in details copied");
     } catch {
@@ -74,7 +74,7 @@ const TeamSettings = ({ onClose }) => {
       <div className="team-card">
         <div className="team-header">
           <h1>Team</h1>
-          <button className="team-button" onClick={onClose}>
+          <button className="pill" onClick={onClose}>
             Back to invoices
           </button>
         </div>
@@ -92,10 +92,10 @@ const TeamSettings = ({ onClose }) => {
               This password is shown only once. They choose their own when they
               first sign in.
             </p>
-            <button className="team-button" onClick={handleCopy}>
+            <button className="pill" onClick={handleCopy}>
               Copy details
             </button>{" "}
-            <button className="team-button" onClick={() => setHandover(null)}>
+            <button className="pill" onClick={() => setHandover(null)}>
               Done
             </button>
           </section>
@@ -113,14 +113,11 @@ const TeamSettings = ({ onClose }) => {
                 <strong>{member.login}</strong>
                 <span>
                   {member.role === "admin" ? "Admin" : "Staff"}
-                  {member.mustChangePassword && " · temporary password"}
+                  {member.mustChangePassword && ", temporary password"}
                 </span>
               </div>
               {member.role === "staff" && (
-                <button
-                  className="team-button"
-                  onClick={() => handleReset(member)}
-                >
+                <button className="pill" onClick={() => handleReset(member)}>
                   Reset password
                 </button>
               )}
@@ -145,7 +142,7 @@ const TeamSettings = ({ onClose }) => {
               {form.formError}
             </p>
           )}
-          <button className="auth-submit" disabled={form.isSubmitting}>
+          <button className="pill is-main" disabled={form.isSubmitting}>
             {form.isSubmitting ? "Adding…" : "Add and generate password"}
           </button>
         </form>

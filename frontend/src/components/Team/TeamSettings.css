@@ -1,89 +1,88 @@
 .team-page {
-  min-height: 100vh;
-  padding: 30px 20px;
+  padding: 32px 16px;
 }
 
 .team-card {
   max-width: 680px;
   margin: 0 auto;
+  padding: 32px;
+  border-radius: 28px;
   background: white;
-  border-radius: 20px;
-  padding: 30px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-  color: #1e293b;
-}
-
-.team-card h2 {
-  font-size: 1.1rem;
-  margin-bottom: 14px;
 }
 
 .team-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .team-header h1 {
-  font-size: 1.6rem;
-}
-
-.team-button {
-  padding: 8px 14px;
-  border: 2px solid #e2e8f0;
-  border-radius: 8px;
-  background: white;
-  color: #1e3a8a;
-  font: inherit;
-  font-size: 0.9rem;
+  font-size: 2rem;
   font-weight: 600;
-  cursor: pointer;
+  letter-spacing: -0.035em;
 }
 
-.team-button:hover {
-  border-color: #3b82f6;
+.team-card h2 {
+  margin-bottom: 16px;
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.team-card .pill {
+  padding: 11px 20px;
 }
 
 .team-handover {
-  background: #f0f7ff;
-  border: 1px solid #dbeafe;
-  border-radius: 10px;
-  padding: 20px;
   margin-bottom: 20px;
+  padding: 24px;
+  border-radius: 22px;
+  background: var(--tint-blue);
 }
 
-.team-handover dt {
-  color: #475569;
-  font-size: 0.85rem;
+.team-handover .pill {
+  background: white;
+}
+
+.team-handover dt,
+.team-handover p,
+.team-list span {
+  color: var(--muted);
 }
 
 .team-handover dd {
-  font-family: Consolas, monospace;
-  font-size: 1.05rem;
   margin-bottom: 10px;
+  font-family: Consolas, monospace;
+  font-size: 1.1rem;
   overflow-wrap: anywhere;
 }
 
 .team-handover p {
-  color: #475569;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .team-list {
+  display: grid;
+  gap: 8px;
   list-style: none;
 }
 
 .team-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 10px;
-  padding: 14px 0;
-  border-bottom: 1px solid #e2e8f0;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--page);
+}
+
+.team-list li .pill {
+  background: white;
 }
 
 .team-list strong {
@@ -91,11 +90,6 @@
   overflow-wrap: anywhere;
 }
 
-.team-list span {
-  color: #475569;
-  font-size: 0.85rem;
-}
-
 .team-form {
-  margin-top: 25px;
+  margin-top: 30px;
 }

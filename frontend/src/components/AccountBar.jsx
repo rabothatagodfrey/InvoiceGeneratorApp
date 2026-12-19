@@ -7,16 +7,24 @@ const AccountBar = ({ onOpenTeam }) => {
   const { user, signOut } = useAuth();
   const toast = useToast();
 
-  const handleSignOut = () => signOut().catch((error) => toast.error(error.message));
+  const handleSignOut = () =>
+    signOut().catch((error) => toast.error(error.message));
 
   return (
     <div className="account-bar">
+      <strong className="account-brand">Invoice Generator</strong>
       <span className="account-name">
-        {user.account.companyName && <strong>{user.account.companyName} · </strong>}
-        {user.login}
+        {user.account.companyName && <b>{user.account.companyName}</b>}
+        <span>{user.login}</span>
       </span>
-      {onOpenTeam && <button onClick={onOpenTeam}>Team</button>}
-      <button onClick={handleSignOut}>Sign out</button>
+      {onOpenTeam && (
+        <button className="pill" onClick={onOpenTeam}>
+          Team
+        </button>
+      )}
+      <button className="pill is-quiet" onClick={handleSignOut}>
+        Sign out
+      </button>
     </div>
   );
 };

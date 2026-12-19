@@ -1,58 +1,36 @@
 import React, { useState } from "react";
-import { useToast } from "../context/ToastContext";
-import "./ItemForm.css";
+import Field from "./Auth/Field";
+import Icon from "./Icon";
+
+const EMPTY_ITEM = { name: "", description: "", quantity: 1, price: "" };
 
 function ItemForm({ onAddItem }) {
-  const toast = useToast();
-
-  const [item, setItem] = useState({
-    name: "",
-    description: "",
-    quantity: 1,
-    price: "",
-  });
-
+  const [item, setItem] = useState(EMPTY_ITEM);
   const [errors, setErrors] = useState({});
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setItem((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+  const fieldProps = (name) => ({
+    name,
+    value: item[name],
+    error: errors[name],
+    onChange: (event) => {
+      setItem((prev) => ({ ...prev, [name]: event.target.value }));
+      setErrors((prev) => ({ ...prev, [name]: null }));
+    },
+  });
 
-    // Clear error when user starts typing
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    }
+  const findErrors = () => {
+    const found = {};
+    if (!item.name.trim()) found.name = "Say what you are charging for";
+    if (!(Number(item.quantity) >= 1)) found.quantity = "At least 1";
+    if (!(Number(item.price) > 0)) found.price = "Enter a price";
+    return found;
   };
 
-  const validateForm = () => {
-    const newErrors = {};
-
-    if (!item.name.trim()) {
-      newErrors.name = "Item name is required";
-    }
-
-    if (!item.price || Number(item.price) <= 0) {
-      newErrors.price = "Valid price is required";
-    }
-
-    if (!item.quantity || Number(item.quantity) < 1) {
-      newErrors.quantity = "Quantity must be at least 1";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (!validateForm()) {
-      toast.error("Please fill in all required fields correctly");
-      return;
-    }
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const found = findErrors();
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
 
     onAddItem({
       ...item,
@@ -60,84 +38,50 @@ function ItemForm({ onAddItem }) {
       quantity: Number(item.quantity),
       price: Number(item.price),
     });
-
-    setItem({
-      name: "",
-      description: "",
-      quantity: 1,
-      price: "",
-    });
-    setErrors({});
+    setItem(EMPTY_ITEM);
+    // Ready for the next item without reaching for the mouse.
+    document.getElementById("itemName").focus();
   };
 
   return (
-    <form className="item-form" onSubmit={handleSubmit}>
-      <div className="item-form-grid">
-        <div className={`form-group ${errors.name ? "has-error" : ""}`}>
-          <label htmlFor="itemName">Item Name *</label>
-          <input
-            type="text"
-            id="itemName"
-            name="name"
-            value={item.name}
-            onChange={handleChange}
-            placeholder="Product or service name"
-            className={errors.name ? "input-error" : ""}
-          />
-          {errors.name && <span className="error-message">{errors.name}</span>}
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="itemDescription">Description</label>
-          <input
-            type="text"
-            id="itemDescription"
-            name="description"
-            value={item.description}
-            onChange={handleChange}
-            placeholder="Brief description (optional)"
-          />
-        </div>
-
-        <div className={`form-group ${errors.quantity ? "has-error" : ""}`}>
-          <label htmlFor="itemQuantity">Quantity *</label>
-          <input
-            type="number"
-            id="itemQuantity"
-            name="quantity"
-            value={item.quantity}
-            onChange={handleChange}
-            min="1"
-            className={errors.quantity ? "input-error" : ""}
-          />
-          {errors.quantity && (
-            <span className="error-message">{errors.quantity}</span>
-          )}
-        </div>
-
-        <div className={`form-group ${errors.price ? "has-error" : ""}`}>
-          <label htmlFor="itemPrice">Unit Price (R) *</label>
-          <div className="price-input-wrapper">
-            <span className="currency-symbol">R</span>
-            <input
-              type="number"
-              id="itemPrice"
-              name="price"
-              value={item.price}
-              onChange={handleChange}
-              placeholder="0.00"
-              step="0.01"
-              min="0"
-              className={`price-input ${errors.price ? "input-error" : ""}`}
-            />
-          </div>
-          {errors.price && (
-            <span className="error-message">{errors.price}</span>
-          )}
-        </div>
-
-        <button type="submit" className="add-item-btn">
-          ➕ Add Item
+    <form className="item-form" onSubmit={handleSubmit} noValidate>
+      <div className="editor-grid">
+        <Field
+          id="itemName"
+          label="Item"
+          placeholder="Geyser replacement"
+          {...fieldProps("name")}
+        />
+        <Field
+          id="itemDescription"
+          label="Description (optional)"
+          required={false}
+          placeholder="150 litre, parts included"
+          {...fieldProps("description")}
+        />
+      </div>
+      <div className="item-form-row">
+        <Field
+          id="itemQuantity"
+          label="Quantity"
+          type="number"
+          inputMode="decimal"
+          min="1"
+          step="any"
+          {...fieldProps("quantity")}
+        />
+        <Field
+          id="itemPrice"
+          label="Price each (R)"
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="0.01"
+          placeholder="0.00"
+          {...fieldProps("price")}
+        />
+        <button type="submit" className="pill">
+          <Icon name="plus" /> Add item
         </button>
       </div>
     </form>

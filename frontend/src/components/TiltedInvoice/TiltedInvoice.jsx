@@ -5,13 +5,13 @@ import {
   DEFAULT_VAT_RATE,
   formatCurrency,
 } from "../../utils/calculations";
-import "./InvoicePreview.css";
+import "./TiltedInvoice.css";
 
 const SUBTOTAL = 4200;
 const VAT = calculateVAT(SUBTOTAL, DEFAULT_VAT_RATE);
 
 // A small picture of an invoice. `from` and `detail` put a sender on it.
-const InvoicePreview = ({ from, detail }) => (
+const TiltedInvoice = ({ from, detail }) => (
   <div className="preview" aria-hidden="true">
     <div className="preview-sheet">
       <strong>Tax invoice</strong>
@@ -51,4 +51,4 @@ const InvoicePreview = ({ from, detail }) => (
   </div>
 );
 
-export default InvoicePreview;
+export default TiltedInvoice;

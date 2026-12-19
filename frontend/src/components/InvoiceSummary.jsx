@@ -1,79 +1,40 @@
 import React from "react";
-import {
-  calculateSubtotal,
-  calculateVAT,
-  calculateTotal,
-  formatCurrency,
-  DEFAULT_VAT_RATE,
-} from "../utils/calculations";
-import "./InvoiceSummary.css";
+import { DEFAULT_VAT_RATE } from "../utils/calculations";
+import Field from "./Auth/Field";
 
-function InvoiceSummary({ items, vatRate, setVatRate, discount, setDiscount }) {
-  const subtotal = calculateSubtotal(items);
-  const vatAmount = calculateVAT(subtotal, vatRate);
-  const total = calculateTotal(subtotal, vatAmount, discount);
-
+// VAT and discount. The sums themselves show on the invoice beside the form.
+function InvoiceSummary({ vatRate, setVatRate, discount, setDiscount }) {
   return (
-    <div className="invoice-summary">
-      <h2>💰 Invoice Summary</h2>
-
-      <div className="summary-content">
-        <div className="summary-controls">
-          <div className="control-group">
-            <label htmlFor="vatRate">VAT Rate (%)</label>
-            <div className="input-with-hint">
-              <input
-                type="number"
-                id="vatRate"
-                value={vatRate}
-                onChange={(e) => setVatRate(Number(e.target.value))}
-                min="0"
-                max="100"
-                step="0.5"
-              />
-              <span className="hint">Standard SA VAT: {DEFAULT_VAT_RATE}%</span>
-            </div>
-          </div>
-
-          <div className="control-group">
-            <label htmlFor="discount">Discount (R)</label>
-            <input
-              type="number"
-              id="discount"
-              value={discount}
-              onChange={(e) => setDiscount(Number(e.target.value))}
-              min="0"
-              step="0.01"
-              placeholder="0.00"
-            />
-          </div>
-        </div>
-
-        <div className="summary-calculations">
-          <div className="summary-row">
-            <span>Subtotal:</span>
-            <span>{formatCurrency(subtotal)}</span>
-          </div>
-
-          <div className="summary-row">
-            <span>VAT ({vatRate}%):</span>
-            <span>{formatCurrency(vatAmount)}</span>
-          </div>
-
-          {discount > 0 && (
-            <div className="summary-row discount">
-              <span>Discount:</span>
-              <span>-{formatCurrency(discount)}</span>
-            </div>
-          )}
-
-          <div className="summary-row total">
-            <span>Total (incl. VAT):</span>
-            <span>{formatCurrency(total)}</span>
-          </div>
-        </div>
+    <section className="editor-card">
+      <h2>VAT and discount</h2>
+      <div className="editor-grid">
+        <Field
+          id="vatRate"
+          label="VAT (%)"
+          type="number"
+          inputMode="decimal"
+          min="0"
+          max="100"
+          step="0.5"
+          required={false}
+          hint={`The standard South African rate is ${DEFAULT_VAT_RATE}%`}
+          value={vatRate}
+          onChange={(event) => setVatRate(Number(event.target.value))}
+        />
+        <Field
+          id="discount"
+          label="Discount (R)"
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="0.01"
+          required={false}
+          placeholder="0.00"
+          value={discount || ""}
+          onChange={(event) => setDiscount(Number(event.target.value))}
+        />
       </div>
-    </div>
+    </section>
   );
 }
 

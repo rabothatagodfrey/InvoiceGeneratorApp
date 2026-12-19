@@ -1,72 +1,68 @@
 import React from "react";
 import { formatCurrency } from "../utils/calculations";
-import "./ItemList.css";
+import Icon from "./Icon";
 
 function ItemList({ items, onRemoveItem, onUpdateItem }) {
-  if (items.length === 0) {
-    return (
-      <div className="item-list-empty">
-        <div className="empty-icon">📦</div>
-        <h3>No items added yet</h3>
-        <p>Add your first item using the form above</p>
-      </div>
-    );
-  }
+  if (items.length === 0) return null;
+
+  const setQuantity = (item, quantity) =>
+    onUpdateItem(item.id, "quantity", Math.max(1, quantity));
 
   return (
-    <div className="item-list">
-      <div className="item-count">
-        <span>
-          {items.length} item{items.length !== 1 ? "s" : ""}
-        </span>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Item</th>
-            <th>Description</th>
-            <th>Qty</th>
-            <th>Unit Price</th>
-            <th>Total</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item, index) => (
-            <tr key={item.id}>
-              <td className="item-number">{index + 1}</td>
-              <td className="item-name">{item.name}</td>
-              <td className="item-description">{item.description || "-"}</td>
-              <td className="item-quantity">
-                <input
-                  type="number"
-                  value={item.quantity}
-                  onChange={(e) =>
-                    onUpdateItem(item.id, "quantity", Number(e.target.value))
-                  }
-                  min="1"
-                  className="qty-input"
-                />
-              </td>
-              <td className="item-price">{formatCurrency(item.price)}</td>
-              <td className="item-total">
-                {formatCurrency(item.quantity * item.price)}
-              </td>
-              <td className="item-action">
-                <button
-                  className="remove-btn"
-                  onClick={() => onRemoveItem(item.id)}
-                  title="Remove item"
-                >
-                  🗑️
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="item-list">
+      {items.map((item) => (
+        <li key={item.id}>
+          <div className="item-name">
+            <strong>{item.name}</strong>
+            <small>
+              {item.description && `${item.description}, `}
+              {formatCurrency(item.price)} each
+            </small>
+          </div>
+          <div className="item-quantity">
+            <button
+              type="button"
+              aria-label={`One less ${item.name}`}
+              disabled={item.quantity <= 1}
+              onClick={() => setQuantity(item, item.quantity - 1)}
+            >
+              <Icon name="minus" />
+            </button>
+            <input
+              type="number"
+              min="1"
+              step="any"
+              inputMode="decimal"
+              aria-label={`Quantity of ${item.name}`}
+              // An empty box is easier to type into than a 0.
+              value={item.quantity || ""}
+              onChange={(event) =>
+                onUpdateItem(item.id, "quantity", Number(event.target.value))
+              }
+              onBlur={() => setQuantity(item, item.quantity)}
+            />
+            <button
+              type="button"
+              aria-label={`One more ${item.name}`}
+              onClick={() => setQuantity(item, item.quantity + 1)}
+            >
+              <Icon name="plus" />
+            </button>
+          </div>
+          <span className="item-total">
+            {formatCurrency(item.quantity * item.price)}
+          </span>
+          <button
+            type="button"
+            className="icon-button is-danger"
+            aria-label={`Remove ${item.name}`}
+            onClick={() => onRemoveItem(item.id)}
+          >
+            <Icon name="trash" />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

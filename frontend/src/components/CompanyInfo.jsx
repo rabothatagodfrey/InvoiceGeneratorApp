@@ -1,101 +1,64 @@
 import React from "react";
-import "./CompanyInfo.css";
+import Field from "./Auth/Field";
 
+// Who the invoice is from, and who it is for.
 function CompanyInfo({ companyData, setCompanyData }) {
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setCompanyData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
+  const fieldProps = (name) => ({
+    id: name,
+    name,
+    required: false,
+    value: companyData[name],
+    onChange: (event) =>
+      setCompanyData((prev) => ({ ...prev, [name]: event.target.value })),
+  });
 
   return (
-    <div className="company-info">
-      <h2>🏢 Company Information</h2>
-
-      <div className="form-grid">
-        <div className="form-group">
-          <label htmlFor="companyName">Company Name *</label>
-          <input
-            type="text"
-            id="companyName"
-            name="companyName"
-            value={companyData.companyName}
-            onChange={handleChange}
-            placeholder="Enter your company name"
-            required
+    <>
+      <section className="editor-card">
+        <h2>From</h2>
+        <div className="editor-grid">
+          <Field
+            label="Company name"
+            placeholder="Your business"
+            {...fieldProps("companyName")}
           />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="companyEmail">Email</label>
-          <input
+          <Field
+            label="Email"
             type="email"
-            id="companyEmail"
-            name="companyEmail"
-            value={companyData.companyEmail}
-            onChange={handleChange}
-            placeholder="company@email.com"
+            placeholder="you@business.co.za"
+            {...fieldProps("companyEmail")}
           />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="companyPhone">Phone</label>
-          <input
+          <Field
+            label="Phone"
             type="tel"
-            id="companyPhone"
-            name="companyPhone"
-            value={companyData.companyPhone}
-            onChange={handleChange}
-            placeholder="+1 234 567 8900"
+            placeholder="011 234 5678"
+            {...fieldProps("companyPhone")}
+          />
+          <Field
+            label="Address"
+            placeholder="12 Main Road, Johannesburg"
+            {...fieldProps("companyAddress")}
           />
         </div>
+      </section>
 
-        <div className="form-group">
-          <label htmlFor="companyAddress">Address</label>
-          <input
-            type="text"
-            id="companyAddress"
-            name="companyAddress"
-            value={companyData.companyAddress}
-            onChange={handleChange}
-            placeholder="123 Business Street, City"
+      <section className="editor-card">
+        <h2>Bill to</h2>
+        <div className="editor-grid">
+          <Field
+            label="Customer name"
+            placeholder="Who is paying?"
+            {...fieldProps("customerName")}
           />
-        </div>
-      </div>
-
-      <div className="divider">
-        <h3>👤 Bill To (Customer)</h3>
-      </div>
-
-      <div className="form-grid">
-        <div className="form-group">
-          <label htmlFor="customerName">Customer Name *</label>
-          <input
-            type="text"
-            id="customerName"
-            name="customerName"
-            value={companyData.customerName}
-            onChange={handleChange}
-            placeholder="Customer name"
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="customerEmail">Customer Email</label>
-          <input
+          <Field
+            label="Customer email"
             type="email"
-            id="customerEmail"
-            name="customerEmail"
-            value={companyData.customerEmail}
-            onChange={handleChange}
-            placeholder="customer@email.com"
+            placeholder="customer@email.co.za"
+            {...fieldProps("customerEmail")}
           />
         </div>
-      </div>
-    </div>
+      </section>
+    </>
   );
 }
 
