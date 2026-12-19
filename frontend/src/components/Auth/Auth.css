@@ -1,0 +1,154 @@
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: white;
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  color: #1e293b;
+}
+
+.auth-brand {
+  color: #1e3a8a;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+.auth-card h1 {
+  font-size: 1.6rem;
+  margin-bottom: 20px;
+}
+
+.auth-intro {
+  color: #475569;
+  margin: -10px 0 20px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.auth-field {
+  margin-bottom: 16px;
+}
+
+.auth-field label,
+.account-types legend {
+  display: block;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+
+.auth-field input {
+  width: 100%;
+  padding: 12px 15px;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.auth-field input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.auth-field input[aria-invalid="true"] {
+  border-color: #dc2626;
+}
+
+.auth-hint,
+.auth-error {
+  font-size: 0.85rem;
+  margin-top: 6px;
+  color: #64748b;
+}
+
+.auth-error {
+  color: #b91c1c;
+}
+
+.account-types {
+  border: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.account-types label {
+  flex: 1;
+  cursor: pointer;
+}
+
+.account-types input {
+  position: absolute;
+  opacity: 0;
+}
+
+.account-types span {
+  display: block;
+  text-align: center;
+  white-space: nowrap;
+  padding: 12px 10px;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.account-types input:checked + span {
+  border-color: #3b82f6;
+  background: #f0f7ff;
+  color: #1e3a8a;
+}
+
+.account-types input:focus-visible + span {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35);
+}
+
+.auth-submit {
+  width: 100%;
+  padding: 13px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 10px;
+  background: #1e3a8a;
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-submit:hover {
+  background: #1d4ed8;
+}
+
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth-switch {
+  text-align: center;
+  margin-top: 20px;
+  color: #475569;
+}
+
+.auth-switch button {
+  background: none;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  color: #1d4ed8;
+  cursor: pointer;
+  text-decoration: underline;
+}

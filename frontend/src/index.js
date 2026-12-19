@@ -2,10 +2,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
-import App from "./App";
+import Root from "./Root";
+import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import { ModalProvider } from "./context/ModalContext";
-import { InvoiceProvider } from "./context/InvoiceContext";
 import ToastContainer from "./components/Toast/Toast";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
@@ -13,10 +13,10 @@ root.render(
   <React.StrictMode>
     <ToastProvider>
       <ModalProvider>
-        <InvoiceProvider>
-          <App />
+        <AuthProvider>
+          <Root />
           <ToastContainer />
-        </InvoiceProvider>
+        </AuthProvider>
       </ModalProvider>
     </ToastProvider>
   </React.StrictMode>

@@ -1,0 +1,30 @@
+.account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 20px;
+  background: #172554;
+  color: white;
+  font-size: 0.9rem;
+}
+
+.account-name {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+.account-bar button {
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  background: transparent;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+.account-bar button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
