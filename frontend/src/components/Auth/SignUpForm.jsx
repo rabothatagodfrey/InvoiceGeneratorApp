@@ -8,11 +8,11 @@ const ACCOUNT_TYPES = [
   { value: "company", label: "Company" },
 ];
 
-const SignUpForm = () => {
+const SignUpForm = ({ initialType }) => {
   const { signUp } = useAuth();
   const form = useForm(
     {
-      accountType: "individual",
+      accountType: initialType,
       companyName: "",
       registrationNumber: "",
       ownerName: "",

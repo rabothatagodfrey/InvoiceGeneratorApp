@@ -17,6 +17,8 @@
 }
 
 .auth-brand {
+  display: inline-block;
+  text-decoration: none;
   color: #1e3a8a;
   font-weight: 600;
   margin-bottom: 15px;
@@ -143,6 +145,7 @@
   color: #475569;
 }
 
+.auth-switch a,
 .auth-switch button {
   background: none;
   border: none;

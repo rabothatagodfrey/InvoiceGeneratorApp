@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import App from "./App";
 import AccountBar from "./components/AccountBar";
-import AuthScreen from "./components/Auth/AuthScreen";
 import ChoosePassword from "./components/Auth/ChoosePassword";
 import TeamSettings from "./components/Team/TeamSettings";
 import { useAuth } from "./context/AuthContext";
 import { InvoiceProvider } from "./context/InvoiceContext";
+import Visitor from "./Visitor";
 
 const SignedIn = ({ user }) => {
   const [isTeamOpen, setIsTeamOpen] = useState(false);
@@ -23,9 +23,14 @@ const SignedIn = ({ user }) => {
   );
 };
 
-// Decides what to show: sign in, choose a password, or the invoice app.
+// Decides what to show: the visitor pages, choose a password, or the invoice app.
 const Root = () => {
   const { user, isLoading, loadError, loadUser } = useAuth();
+
+  // Forget the sign-in page once signed in, so signing out shows the landing page.
+  useEffect(() => {
+    if (user) window.history.replaceState(null, "", window.location.pathname);
+  }, [user]);
 
   if (isLoading) return null;
 
@@ -43,7 +48,7 @@ const Root = () => {
     );
   }
 
-  if (!user) return <AuthScreen />;
+  if (!user) return <Visitor />;
   if (user.mustChangePassword) return <ChoosePassword />;
 
   return <SignedIn user={user} />;
