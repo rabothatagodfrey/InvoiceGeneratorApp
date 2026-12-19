@@ -28,8 +28,8 @@ const SignedIn = ({ user, isArriving }) => {
       {isArriving && (
         <Loader label="Opening your invoices" isDone={!isWelcoming} />
       )}
-      {/* Nothing under the loader can be clicked or reached by keyboard. */}
-      <div inert={isWelcoming}>
+      {/* Not shown until the loader is done, so the page never flashes first. */}
+      <div hidden={isWelcoming}>
         <AccountBar
           onOpenTeam={managesTeam ? () => setIsTeamOpen(true) : null}
         />

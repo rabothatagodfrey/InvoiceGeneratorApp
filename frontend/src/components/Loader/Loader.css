@@ -12,14 +12,14 @@
   font-family: var(--brand-font);
   font-size: 1.2rem;
   font-weight: 600;
-  animation: loader-appear 0.25s ease-out backwards;
   transition:
     opacity 0.4s,
     visibility 0.4s;
 }
 
+/* Only this one fades in. The other must cover the page from the first frame. */
 .loader.is-patient {
-  animation-delay: 0.5s;
+  animation: loader-appear 0.25s 0.5s ease-out backwards;
 }
 
 .loader.is-done {
