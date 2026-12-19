@@ -1,0 +1,24 @@
+/* Colours and cloth shared by the pages before sign-in. The cloths follow
+   shweshwe, the printed cotton sold in indigo, red and chocolate brown. */
+:root {
+  --indigo: #1c2a80;
+  --indigo-deep: #111a56;
+  --red: #a81c22;
+  --brown: #54290f;
+  --sky: #dfe6fb;
+  --ink: #14193d;
+  --muted: #4a5070;
+  --brand-font: "Archivo Variable", "Segoe UI", sans-serif;
+}
+
+.cloth-indigo {
+  background: var(--indigo) url("./assets/cloth/wheel.svg") center / 108px;
+}
+
+.cloth-red {
+  background: var(--red) url("./assets/cloth/diamond.svg") center / 60px;
+}
+
+.cloth-brown {
+  background: var(--brown) url("./assets/cloth/scallop.svg") center / 68px;
+}
