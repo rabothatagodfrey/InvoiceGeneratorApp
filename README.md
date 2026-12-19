@@ -3,14 +3,63 @@
 Two packages in one repository:
 
 - `frontend/`: the React app
-- `backend/`: the API (added next)
+- `backend/`: the Express API, which stores accounts in Postgres
 
-## Run the frontend
+## Set up once
+
+You need Node 22 or newer and a running Postgres.
+
+1. Install the packages:
+
+   ```
+   cd backend
+   npm install
+   cd ../frontend
+   npm install
+   ```
+
+2. Copy `backend/.env.example` to `backend/.env` and fill in `PGPASSWORD`, your
+   Postgres password. Git ignores `.env`.
+
+3. Create the database and its tables:
+
+   ```
+   cd backend
+   npm run db:setup
+   ```
+
+## Run it
+
+Use two terminals:
+
+```
+cd backend
+npm run dev
+```
 
 ```
 cd frontend
-npm install
 npm start
 ```
 
-It opens on http://localhost:3000.
+The app opens on http://localhost:3000 and the API runs on http://localhost:4000.
+
+## Test the API
+
+```
+cd backend
+npm test
+```
+
+The tests use their own database, `invoice_generator_test`, and empty it on
+every run.
+
+## Accounts
+
+- **Individual vendor:** signs up and signs in with an email address.
+- **Company:** the owner signs up with the company name, registration number and
+  an email address, and becomes the admin.
+- **Company staff:** the admin adds them under Team. They sign in with a username
+  such as `sam@example-trading`, and choose their own password the first time.
+
+Invoices are still saved in the browser, not in the database.

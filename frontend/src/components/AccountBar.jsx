@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import "./AccountBar.css";
 
-const AccountBar = () => {
+const AccountBar = ({ onOpenTeam }) => {
   const { user, signOut } = useAuth();
   const toast = useToast();
 
@@ -15,6 +15,7 @@ const AccountBar = () => {
         {user.account.companyName && <strong>{user.account.companyName} · </strong>}
         {user.login}
       </span>
+      {onOpenTeam && <button onClick={onOpenTeam}>Team</button>}
       <button onClick={handleSignOut}>Sign out</button>
     </div>
   );

@@ -1,0 +1,101 @@
+.team-page {
+  min-height: 100vh;
+  padding: 30px 20px;
+}
+
+.team-card {
+  max-width: 680px;
+  margin: 0 auto;
+  background: white;
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  color: #1e293b;
+}
+
+.team-card h2 {
+  font-size: 1.1rem;
+  margin-bottom: 14px;
+}
+
+.team-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.team-header h1 {
+  font-size: 1.6rem;
+}
+
+.team-button {
+  padding: 8px 14px;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  background: white;
+  color: #1e3a8a;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.team-button:hover {
+  border-color: #3b82f6;
+}
+
+.team-handover {
+  background: #f0f7ff;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.team-handover dt {
+  color: #475569;
+  font-size: 0.85rem;
+}
+
+.team-handover dd {
+  font-family: Consolas, monospace;
+  font-size: 1.05rem;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+.team-handover p {
+  color: #475569;
+  margin-bottom: 14px;
+}
+
+.team-list {
+  list-style: none;
+}
+
+.team-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.team-list strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.team-list span {
+  color: #475569;
+  font-size: 0.85rem;
+}
+
+.team-form {
+  margin-top: 25px;
+}
