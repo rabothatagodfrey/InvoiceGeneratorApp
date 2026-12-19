@@ -8,7 +8,7 @@ before(async () => {
   server = await startTestServer();
 });
 beforeEach(async () => {
-  await server.pool.query("truncate accounts cascade");
+  await server.pool.query("truncate attempts, accounts cascade");
   client = server.createClient();
   await client.post("/auth/signup", individual());
 });

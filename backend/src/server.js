@@ -1,8 +1,12 @@
+import { attachDatabasePool } from "@vercel/functions";
 import { createApp } from "./app.js";
 import { createPool } from "./db.js";
 
 const port = process.env.PORT || 4000;
 const pool = createPool();
+
+// On Vercel, closes idle connections before the server is put to sleep.
+if (process.env.VERCEL) attachDatabasePool(pool);
 
 // Without this, a dropped database connection would stop the whole server.
 pool.on("error", (error) => console.error("Database connection lost:", error.message));
@@ -13,7 +17,7 @@ const checkDatabase = async () => {
     console.warn("PGPASSWORD is empty in backend/.env");
   }
   try {
-    await pool.query("select 1 from users, documents limit 1");
+    await pool.query("select 1 from users, documents, attempts limit 1");
   } catch (error) {
     console.error(`Cannot use the database: ${error.message}`);
     console.error(

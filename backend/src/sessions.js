@@ -15,7 +15,8 @@ const hashToken = (token) => createHash("sha256").update(token).digest("hex");
 const cookieOptions = () => ({
   httpOnly: true,
   sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
+  // Online the site is always on https, and only there.
+  secure: Boolean(process.env.VERCEL) || process.env.NODE_ENV === "production",
   path: "/",
 });
 

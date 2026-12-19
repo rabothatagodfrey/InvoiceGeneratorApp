@@ -17,7 +17,6 @@ export const generateInvoiceFromRequest = (requestData) => {
     items,
     vatRate = DEFAULT_VAT_RATE,
     discount = 0,
-    currency = "ZAR",
   } = requestData;
 
   // Validate required fields

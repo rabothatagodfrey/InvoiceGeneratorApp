@@ -136,7 +136,7 @@ function App() {
       // Reset the ref when there's no current invoice
       loadedInvoiceRef.current = null;
     }
-  }, [currentInvoice]); // Removed toast from dependencies
+  }, [currentInvoice, toast]);
 
   const handleAddItem = (newItem) => {
     setItems((prev) => [...prev, newItem]);

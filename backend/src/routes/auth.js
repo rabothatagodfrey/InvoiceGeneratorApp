@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
+import { limitAttempts } from "../attempts.js";
 import { isUniqueViolation, withTransaction } from "../db.js";
 import { HttpError } from "../httpError.js";
 import { hashPassword, verifyPassword } from "../passwords.js";
@@ -17,17 +17,6 @@ import {
   requiredNewPassword,
   requiredText,
 } from "../validation.js";
-
-const limitAttempts = (options) =>
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    standardHeaders: true,
-    legacyHeaders: false,
-    handler: () => {
-      throw new HttpError(429, "Too many attempts. Please wait 15 minutes.");
-    },
-    ...options,
-  });
 
 const readAccount = (body) => {
   if (body.accountType === "individual") return { type: "individual" };
@@ -53,7 +42,7 @@ export const authRoutes = (pool) => {
   // a wrong password take the same time to refuse.
   const unusedHash = hashPassword("unused");
 
-  router.post("/signup", limitAttempts({ limit: 20 }), async (req, res) => {
+  router.post("/signup", limitAttempts(pool, "signup"), async (req, res) => {
     const body = req.body ?? {};
     const account = readAccount(body);
     const email = requiredEmail(body, "email", "Email address");
@@ -99,7 +88,7 @@ export const authRoutes = (pool) => {
 
   router.post(
     "/login",
-    limitAttempts({ limit: 20, skipSuccessfulRequests: true }),
+    limitAttempts(pool, "login", { skipSuccessfulRequests: true }),
     async (req, res) => {
       const body = req.body ?? {};
       const login = requiredText(body, "login", "Email or username").toLowerCase();
@@ -136,7 +125,7 @@ export const authRoutes = (pool) => {
 
   router.post(
     "/change-password",
-    limitAttempts({ limit: 20, skipSuccessfulRequests: true }),
+    limitAttempts(pool, "change-password", { skipSuccessfulRequests: true }),
     requireUser,
     async (req, res) => {
       const body = req.body ?? {};

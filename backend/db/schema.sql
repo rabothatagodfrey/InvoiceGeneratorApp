@@ -72,3 +72,10 @@ create table if not exists documents (
     or (type = 'invoice' and status in ('draft', 'sent', 'overdue', 'paid'))
   )
 );
+
+-- Recent tries to sign in or sign up, counted per visitor to stop guessing.
+create table if not exists attempts (
+  key text primary key,
+  hits integer not null,
+  resets_at timestamptz not null
+);

@@ -20,6 +20,11 @@ const createDatabaseIfMissing = async (name) => {
 };
 
 try {
+  if (process.env.VERCEL && !process.env.DATABASE_URL) {
+    throw new Error(
+      "DATABASE_URL is missing. Connect a Postgres database to this Vercel project, then redeploy."
+    );
+  }
   // With DATABASE_URL the host has already created the database.
   if (!process.env.DATABASE_URL) {
     await createDatabaseIfMissing(process.env.PGDATABASE);

@@ -58,6 +58,14 @@ npm test
 The tests use their own database, `invoice_generator_test`, and empty it on
 every run.
 
+## Put it online
+
+`vercel.json` runs both packages as one Vercel project, so the app and its API
+share one address. In the project's settings, the Framework Preset is "Services"
+and the Root Directory is empty. The project needs a Postgres database connected
+to it, which sets `DATABASE_URL`. Every deployment creates missing tables, and
+stops if there is no database. A push to `main` goes online.
+
 ## Accounts
 
 - **Individual vendor:** signs up and signs in with an email address.

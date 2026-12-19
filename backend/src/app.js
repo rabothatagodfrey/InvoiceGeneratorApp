@@ -9,8 +9,10 @@ import { loadUser } from "./sessions.js";
 export const createApp = (pool) => {
   const app = express();
   app.disable("x-powered-by");
+  // Vercel passes on the visitor's address, which is needed to count attempts.
+  if (process.env.VERCEL) app.set("trust proxy", 1);
   // Room for a long invoice, or for many moved over from the browser at once.
-  app.use("/api/documents", express.json({ limit: "5mb" }));
+  app.use("/api/documents", express.json({ limit: "4mb" }));
   app.use(express.json());
   app.use(cookieParser());
 
