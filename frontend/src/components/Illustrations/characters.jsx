@@ -6,16 +6,9 @@ import "./Illustrations.css";
 
 const INK = "#1b2333";
 
-const Placed = ({
-  x = 0,
-  y = 0,
-  scale = 1,
-  tilt = 0,
-  motion = "",
-  children,
-}) => (
+const Placed = ({ x = 0, y = 0, scale = 1, tilt = 0, children }) => (
   <g transform={`translate(${x} ${y}) rotate(${tilt}) scale(${scale})`}>
-    <g className={`character ${motion}`}>{children}</g>
+    {children}
   </g>
 );
 

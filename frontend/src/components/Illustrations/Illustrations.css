@@ -1,33 +1,5 @@
-.character {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.character.is-floating {
-  animation: float 5s ease-in-out infinite alternate;
-}
-
-.character.is-floating-late {
-  animation: float 6s -3s ease-in-out infinite alternate;
-}
-
 .character-eyes {
   transform-box: fill-box;
   transform-origin: center;
   transition: transform 0.15s;
-}
-
-@keyframes float {
-  from {
-    transform: translateY(-7px) rotate(-2deg);
-  }
-  to {
-    transform: translateY(7px) rotate(2deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .character {
-    animation: none !important;
-  }
 }

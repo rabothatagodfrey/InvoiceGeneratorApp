@@ -75,26 +75,60 @@
   padding: 9px 18px;
 }
 
-/* Hero */
+/* Hero: a rounded panel of sky and hills behind the headline */
 .landing-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(auto, 500px) minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 40px 24px 56px;
+  position: relative;
+  max-width: 1400px;
+  margin: 16px auto 0;
+  padding: 76px 24px 290px;
+  border-radius: 36px;
+  overflow: hidden;
+  background: linear-gradient(#cfe0ff, #eef4ff 75%);
   text-align: center;
 }
 
-.scene {
+.landing-pitch {
+  position: relative;
+}
+
+.hero-background svg {
+  position: absolute;
+}
+
+.hero-sun {
+  top: 48px;
+  right: 11%;
+  width: 92px;
+}
+
+.hero-hills {
+  left: 0;
+  bottom: 0;
   width: 100%;
-  max-width: 400px;
+  height: 230px;
+}
+
+.hero-left {
+  left: 6%;
+  bottom: 44px;
+  width: min(300px, 34%);
+}
+
+.hero-right {
+  right: 5%;
+  bottom: 40px;
+  width: min(430px, 42%);
   overflow: visible;
 }
 
-.scene.is-left {
-  justify-self: end;
+.hero-bakkie {
+  animation: drive-in 2s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes drive-in {
+  from {
+    transform: translateX(-100vw);
+  }
 }
 
 .landing-pitch h1 {
@@ -104,8 +138,9 @@
 .landing-pitch p {
   max-width: 26em;
   margin: 22px auto 30px;
-  color: var(--muted);
+  color: #3d475c;
   font-size: 1.15rem;
+  text-wrap: balance;
 }
 
 .landing-actions {
@@ -486,19 +521,10 @@
 }
 
 @media (max-width: 980px) {
-  .landing-hero {
-    grid-template-columns: 1fr 1fr;
-    gap: 28px 8px;
-    padding-top: 28px;
-  }
-
-  .landing-pitch {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .scene {
-    max-width: 260px;
+  .hero-sun {
+    top: 22px;
+    right: 28px;
+    width: 64px;
   }
 
   .landing-tiles {
@@ -510,7 +536,42 @@
   }
 }
 
+@media (max-width: 1432px) {
+  .landing-hero {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+}
+
 @media (max-width: 640px) {
+  .landing-hero {
+    margin: 10px 10px 0;
+    padding: 64px 14px 210px;
+    border-radius: 28px;
+  }
+
+  .hero-sun {
+    top: 14px;
+    right: 18px;
+    width: 52px;
+  }
+
+  .hero-hills {
+    height: 170px;
+  }
+
+  .hero-left {
+    left: 3%;
+    bottom: 28px;
+    width: 40%;
+  }
+
+  .hero-right {
+    right: 2%;
+    bottom: 24px;
+    width: 54%;
+  }
+
   .landing-bar {
     grid-template-columns: 1fr auto;
     gap: 8px;
@@ -557,7 +618,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sample-stamp span,
-  .status {
+  .status,
+  .hero-bakkie {
     animation: none;
   }
 }
@@ -566,4 +628,12 @@
   html {
     scroll-behavior: smooth;
   }
+}
+
+.landing-actions .pill:not(.is-main) {
+  background: white;
+}
+
+.landing-actions .pill:not(.is-main):hover {
+  background: var(--tint-blue);
 }
